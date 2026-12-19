@@ -6037,7 +6037,9 @@ function ensurePipelineWorker() {
   if (_pipelineWorkerFailed) return Promise.resolve(null);
   if (_pipelineWorker) return Promise.resolve(_pipelineWorker);
   if (!_pipelineWorkerInit) {
-    _pipelineWorkerInit = _initWorker(new URL('./exportWorker.js', import.meta.url)).then(
+    _pipelineWorkerInit = _initWorker(
+      () => new Worker(new URL('./exportWorker.js', import.meta.url), { type: 'module' })
+    ).then(
       (w) => { _pipelineWorker = w; _pipelineWorkerInit = null; return w; },
       (err) => {
         _pipelineWorkerFailed = true;
@@ -6065,11 +6067,11 @@ function ensurePipelineWorker() {
 
 // Start a module worker and resolve once it posts {type:'ready'} (its static
 // imports, incl. three.js, have loaded). Shared by the export and preview workers.
-function _initWorker(url) {
+function _initWorker(createWorker) {
   return new Promise((resolve, reject) => {
     let w;
     try {
-      w = new Worker(url, { type: 'module' });
+      w = createWorker();
     } catch (err) {
       reject(err);
       return;
@@ -6152,7 +6154,9 @@ function ensureOutlineWrapWorker() {
   if (_owWorkerFailed) return Promise.resolve(null);
   if (_owWorker) return Promise.resolve(_owWorker);
   if (!_owWorkerInit) {
-    _owWorkerInit = _initWorker(new URL('./outlineWrapWorker.js', import.meta.url)).then(
+    _owWorkerInit = _initWorker(
+      () => new Worker(new URL('./outlineWrapWorker.js', import.meta.url), { type: 'module' })
+    ).then(
       (w) => {
         w.onmessage = (e) => {
           const m = e.data;
@@ -6312,7 +6316,9 @@ function ensurePreviewWorker() {
   if (_previewWorkerFailed) return Promise.resolve(null);
   if (_previewWorker) return Promise.resolve(_previewWorker);
   if (!_previewWorkerInit) {
-    _previewWorkerInit = _initWorker(new URL('./previewWorker.js', import.meta.url)).then(
+    _previewWorkerInit = _initWorker(
+      () => new Worker(new URL('./previewWorker.js', import.meta.url), { type: 'module' })
+    ).then(
       (w) => { _previewWorker = w; _previewWorkerInit = null; return w; },
       (err) => {
         _previewWorkerFailed = true;
