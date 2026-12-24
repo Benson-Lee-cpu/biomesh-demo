@@ -293,8 +293,8 @@ function buildPorousBioShellGeometry({
     return cellVal > poreThreshold;
   };
 
-  // Build outer + inner grid vertices
-  const stride = radialSegs + 1;
+  // Build watertight closed-ring outer + inner grid vertices (seam wraps ix -> 0 with exact shared indices)
+  const stride = radialSegs;
   const innerOffset = (heightSegs + 1) * stride;
 
   for (let pass = 0; pass < 2; pass++) {
@@ -302,7 +302,7 @@ function buildPorousBioShellGeometry({
     for (let iy = 0; iy <= heightSegs; iy++) {
       const v = iy / heightSegs;
       const y = y0 + (y1 - y0) * v;
-      for (let ix = 0; ix <= radialSegs; ix++) {
+      for (let ix = 0; ix < radialSegs; ix++) {
         const u = ix / radialSegs;
         const ang = u * Math.PI * 2;
         const r = Math.max(10, radiusAt(u, v) + dr);
@@ -325,30 +325,31 @@ function buildPorousBioShellGeometry({
   for (let iy = 0; iy < heightSegs; iy++) {
     for (let ix = 0; ix < radialSegs; ix++) {
       if (!solidGrid[iy][ix]) continue;
+      const ixNext = (ix + 1) % radialSegs;
       const o00 = iy * stride + ix;
-      const o10 = o00 + 1;
+      const o10 = iy * stride + ixNext;
       const o01 = (iy + 1) * stride + ix;
-      const o11 = o01 + 1;
+      const o11 = (iy + 1) * stride + ixNext;
 
       const i00 = innerOffset + o00;
       const i10 = innerOffset + o10;
       const i01 = innerOffset + o01;
       const i11 = innerOffset + o11;
 
-      // Outer & inner faces
+      // Outer & inner faces (consistent outward half-edge orientation)
       addQuad(o00, o01, o11, o10);
       addQuad(i00, i10, i11, i01);
 
-      // Seal pore & rim side walls so cross-sections and shadows are watertight!
+      // Seal pore & rim side walls with exact opposite half-edges so mesh is 100% 2-manifold watertight!
       const leftSolid = solidGrid[iy][(ix - 1 + radialSegs) % radialSegs];
-      const rightSolid = solidGrid[iy][(ix + 1) % radialSegs];
+      const rightSolid = solidGrid[iy][ixNext];
       const downSolid = iy > 0 ? solidGrid[iy - 1][ix] : false;
       const upSolid = iy < heightSegs - 1 ? solidGrid[iy + 1][ix] : false;
 
-      if (!leftSolid) addQuad(i00, i01, o01, o00);
+      if (!leftSolid) addQuad(o01, o00, i00, i01);
       if (!rightSolid) addQuad(o10, o11, i11, i10);
       if (!downSolid) addQuad(o00, o10, i10, i00);
-      if (!upSolid) addQuad(i01, i11, o11, o01);
+      if (!upSolid) addQuad(o11, o01, i01, i11);
     }
   }
 
@@ -477,13 +478,13 @@ export function buildProceduralBioMesh(kind = 'multi-material', textureId = 'cam
   root.add(trayGroup);
 
   if (!isMono) {
-    // 1. Lower Hydrophilic Buffer Zone (PLA-Wood #8B5A2B, y = 14..116 mm)
+    // 1. Lower Hydrophilic Buffer Zone (PLA-Wood #8B5A2B, y = 14..115.5 mm)
     const lowerGeo = buildPorousBioShellGeometry({
       y0: 14,
-      y1: 116,
+      y1: 115.5,
       rBottom: outerR + 4,
       rTop: outerR - 1,
-      radialSegs: 54,
+      radialSegs: 56,
       heightSegs: 26,
       poreRows: 2,
       poreCols: 6,
@@ -506,10 +507,10 @@ export function buildProceduralBioMesh(kind = 'multi-material', textureId = 'cam
     coreGroup.userData = { explodeOrder: 2, explodeTotal: 5, baseY: 0, zoneId: 'gyroid-core', excludeFromStudioExport: true };
     root.add(coreGroup);
 
-    // 3. Middle 360° Breathable Lattice Zone (PLA-CF Matcha Moss #556B2F, y = 116..238 mm)
+    // 3. Middle 360° Breathable Lattice Zone (PLA-CF Matcha Moss #556B2F, y = 116..237.5 mm)
     const midGeo = buildPorousBioShellGeometry({
       y0: 116,
-      y1: 238,
+      y1: 237.5,
       rBottom: outerR - 1,
       rTop: outerR - 2,
       radialSegs: 56,
@@ -532,7 +533,7 @@ export function buildProceduralBioMesh(kind = 'multi-material', textureId = 'cam
       y1: 330,
       rBottom: outerR - 2,
       rTop: outerR + 3,
-      radialSegs: 54,
+      radialSegs: 56,
       heightSegs: 26,
       poreRows: 2.2,
       poreCols: 6,

@@ -186,8 +186,8 @@ export function renderPhotoSlot(slotObj, variant = 'multi', lang = 'zh-TW') {
 export function renderPullOffTestRigSvg(lang = 'zh-TW') {
   const isEn = lang === 'en';
   return `
-    <svg viewBox="0 0 640 300" class="bm-pulloff-svg" role="img" aria-label="Biomechanical Pull-Off Test Schematic">
-      <rect x="4" y="4" width="632" height="292" rx="16" fill="#171A18" stroke="rgba(212,175,55,0.32)"/>
+    <svg viewBox="0 0 672 300" class="bm-pulloff-svg" role="img" aria-label="Biomechanical Pull-Off Test Schematic">
+      <rect x="4" y="4" width="664" height="292" rx="16" fill="#171A18" stroke="rgba(212,175,55,0.32)"/>
       <!-- Gantry Frame -->
       <rect x="76" y="34" width="220" height="14" rx="4" fill="#2D3033" stroke="#585D63"/>
       <rect x="88" y="48" width="12" height="212" fill="#25282B"/>
@@ -275,10 +275,10 @@ export function initBeforeAfterComparison(canvas, sliderInput, texButtons, getLa
     const cylRadiusX = W * 0.31;
     const cylHalfH = H * 0.36;
 
-    // Render row-by-row shaded cylinder cross-profile:
+    // Render fine high-density shaded cylinder cross-profile:
     // Left of splitX = Smooth CAD Cylinder; Right of splitX = Displaced Micro-Structure!
-    const rows = 58;
-    const cols = 86;
+    const rows = 156;
+    const cols = 220;
 
     for (let side = 0; side < 2; side++) {
       ctx.save();
