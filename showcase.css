@@ -1677,8 +1677,11 @@ body[data-app-mode="studio"] #bm-poster-modal {
     display: none;
   }
   .bm-mode-btn {
-    padding: 4px 8px;
-    font-size: 10.5px;
+    padding: 4px 7px;
+    font-size: 10px;
+    max-width: 126px;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .bm-icon-pill {
     height: 26px;

@@ -765,7 +765,15 @@ export function exportGroupToBinarySTLFile(group, baseName = 'BioMesh-Substrate'
   let triCount = 0;
   group.updateMatrixWorld(true);
   group.traverse((c) => {
-    if (c.isMesh && c.geometry && !c.userData?.excludeFromStudioExport) {
+    if (!c.isMesh || !c.geometry) return;
+    let excluded = false;
+    for (let p = c; p; p = p.parent) {
+      if (p.userData?.excludeFromStudioExport) {
+        excluded = true;
+        break;
+      }
+    }
+    if (!excluded) {
       const g = c.geometry;
       const count = g.index ? g.index.count / 3 : g.attributes.position.count / 3;
       triCount += count;
