@@ -1,0 +1,1690 @@
+/*
+ * Copyright (c) 2026 Bio Mesh × BumpMesh Rebuild Contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ *
+ * Eco-Tech Contemporary Industrial Design Exhibition Stylesheet (`showcase.css`)
+ */
+
+:root {
+  --bm-bg: #1A1D1B;
+  --bm-surface: #22252A;
+  --bm-surface-glass: rgba(28, 31, 30, 0.76);
+  --bm-surface-card: rgba(34, 37, 42, 0.86);
+  --bm-border: rgba(244, 244, 240, 0.11);
+  --bm-border-gold: rgba(212, 175, 55, 0.42);
+  --bm-text: #F4F4F0;
+  --bm-muted: #A0A0A5;
+  --bm-wood: #8B5A2B;
+  --bm-carbon: #2D3033;
+  --bm-moss: #556B2F;
+  --bm-moss-light: #7A9A5B;
+  --bm-gold: #D4AF37;
+  --bm-cyan: #48D1CC;
+  --bm-nav-h: 52px;
+  --bm-font: 'Inter', 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', system-ui, sans-serif;
+}
+
+/* ── Dual-Mode Root Isolation (Zero interference with Studio `style.css`) ─── */
+html:has(body[data-app-mode="showcase"]),
+body[data-app-mode="showcase"] {
+  height: auto !important;
+  min-height: 100%;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  background: var(--bm-bg) !important;
+  color: var(--bm-text) !important;
+  font-family: var(--bm-font);
+  scroll-behavior: smooth;
+}
+
+body[data-app-mode="showcase"] > header,
+body[data-app-mode="showcase"] > main {
+  display: none !important;
+}
+
+body[data-app-mode="studio"] {
+  padding-top: 44px;
+}
+
+body[data-app-mode="studio"] #bm-global-nav {
+  height: 44px;
+  background: rgba(20, 22, 24, 0.96);
+}
+
+body[data-app-mode="studio"] #showcase-app,
+body[data-app-mode="studio"] #bm-poster-modal {
+  display: none !important;
+}
+
+/* ── Top Floating Glassmorphism Navigation Bar ───────────────────────────── */
+#bm-global-nav {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--bm-nav-h);
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 20px;
+  background: rgba(24, 27, 25, 0.78);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-bottom: 1px solid var(--bm-border);
+}
+
+.bm-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--bm-text);
+  text-decoration: none;
+  flex-shrink: 0;
+}
+
+.bm-brand-mark {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--bm-gold);
+  box-shadow: 0 0 12px rgba(212, 175, 55, 0.65);
+}
+
+.bm-brand-title {
+  font-weight: 700;
+  font-size: 13.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.bm-brand-sub {
+  font-size: 11px;
+  color: var(--bm-muted);
+  border-left: 1px solid var(--bm-border-gold);
+  padding-left: 9px;
+}
+
+.bm-mode-switch {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  background: rgba(16, 18, 17, 0.72);
+  border: 1px solid var(--bm-border);
+  border-radius: 999px;
+  gap: 3px;
+}
+
+.bm-mode-btn {
+  border: none;
+  background: transparent;
+  color: var(--bm-muted);
+  font-family: var(--bm-font);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 5px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.bm-mode-btn:hover {
+  color: var(--bm-text);
+}
+
+.bm-mode-btn.active {
+  background: linear-gradient(135deg, rgba(122, 154, 91, 0.3), rgba(139, 90, 43, 0.28));
+  color: var(--bm-text);
+  border: 1px solid var(--bm-border-gold);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+}
+
+.bm-nav-jumps {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.bm-nav-jumps.hidden {
+  display: none;
+}
+
+.bm-nav-jumps a {
+  color: var(--bm-muted);
+  text-decoration: none;
+  font-size: 12px;
+  font-weight: 500;
+  transition: color 0.18s;
+  white-space: nowrap;
+}
+
+.bm-nav-jumps a:hover {
+  color: var(--bm-gold);
+}
+
+.bm-nav-tools {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+}
+
+.bm-icon-pill {
+  height: 30px;
+  min-width: 30px;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1px solid var(--bm-border);
+  background: rgba(34, 37, 42, 0.72);
+  color: var(--bm-muted);
+  font-family: var(--bm-font);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.18s;
+}
+
+.bm-icon-pill:hover,
+.bm-icon-pill.active {
+  border-color: var(--bm-gold);
+  color: var(--bm-text);
+}
+
+.bm-lang-pills {
+  display: inline-flex;
+  border: 1px solid var(--bm-border);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.bm-lang-pills button {
+  border: none;
+  background: transparent;
+  color: var(--bm-muted);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 5px 9px;
+  cursor: pointer;
+}
+
+.bm-lang-pills button.active {
+  background: rgba(212, 175, 55, 0.22);
+  color: var(--bm-gold);
+}
+
+/* ── Hero 3D Micro-Ecology Exhibition Stage ──────────────────────────────── */
+#showcase-app {
+  padding-top: var(--bm-nav-h);
+}
+
+#bm-hero-stage {
+  position: relative;
+  min-height: calc(100vh - var(--bm-nav-h));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 416px;
+  background: var(--bm-bg);
+  border-bottom: 1px solid var(--bm-border);
+  transition: grid-template-columns 0.26s ease;
+}
+
+#bm-hero-stage.panel-collapsed {
+  grid-template-columns: minmax(0, 1fr) 0px;
+}
+
+#bm-hero-stage.panel-collapsed .bm-config-sidebar {
+  opacity: 0;
+  pointer-events: none;
+  overflow: hidden;
+  padding: 0;
+  border-left: none;
+}
+
+.bm-stage-viewport {
+  position: relative;
+  min-height: 640px;
+  height: calc(100vh - var(--bm-nav-h));
+  position: sticky;
+  top: var(--bm-nav-h);
+  overflow: hidden;
+  background: #171A18;
+}
+
+.bm-stage-viewport.drag-over::after {
+  content: '放開以載入本機 .3mf / .stl / .glb 實測模型';
+  position: absolute;
+  inset: 16px;
+  border: 2px dashed var(--bm-gold);
+  border-radius: 18px;
+  background: rgba(26, 29, 27, 0.72);
+  color: var(--bm-gold);
+  font-size: 16px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 40;
+  pointer-events: none;
+}
+
+#showcase-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Top-Left Editorial Title Overlay (pointer-events: none so 3D remains 100% draggable) */
+.bm-stage-header-overlay {
+  position: absolute;
+  top: 20px;
+  left: 24px;
+  max-width: 500px;
+  pointer-events: none;
+  z-index: 10;
+}
+
+.bm-kicker {
+  display: inline-block;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--bm-gold);
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+
+.bm-stage-header-overlay h1 {
+  font-size: clamp(22px, 2.3vw, 31px);
+  font-weight: 700;
+  line-height: 1.24;
+  color: var(--bm-text);
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.55);
+  margin-bottom: 6px;
+}
+
+.bm-stage-header-overlay p {
+  font-size: 13px;
+  line-height: 1.5;
+  color: rgba(244, 244, 240, 0.78);
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.6);
+}
+
+/* Top-Right Stage Quick Action Pills */
+.bm-stage-top-right {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  z-index: 15;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.bm-glass-btn {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--bm-border);
+  background: var(--bm-surface-glass);
+  backdrop-filter: blur(12px);
+  color: var(--bm-text);
+  font-family: var(--bm-font);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.18s;
+}
+
+.bm-glass-btn:hover,
+.bm-glass-btn.active {
+  border-color: var(--bm-gold);
+  background: rgba(212, 175, 55, 0.18);
+  color: #fff;
+}
+
+/* Model Technical Info HUD Badge (Top-left below title / Bottom-left) */
+.bm-model-hud {
+  position: absolute;
+  left: 24px;
+  bottom: 108px;
+  z-index: 12;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 7px 13px;
+  border-radius: 12px;
+  background: rgba(22, 25, 24, 0.78);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--bm-border);
+  font-size: 11.5px;
+  color: var(--bm-muted);
+  pointer-events: none;
+}
+
+.bm-hud-tag {
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: rgba(212, 175, 55, 0.18);
+  color: var(--bm-gold);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.bm-hud-swatches {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.bm-hud-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+}
+
+/* Bottom Floating Simulation Dock (Circadian + Watering + Cutaway + Explode) */
+.bm-stage-dock {
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  bottom: 16px;
+  z-index: 16;
+  display: grid;
+  grid-template-columns: 1.35fr 1fr 1.15fr;
+  gap: 12px;
+  padding: 11px 15px;
+  border-radius: 16px;
+  background: rgba(24, 27, 26, 0.82);
+  backdrop-filter: blur(16px);
+  border: 1px solid var(--bm-border);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.42);
+}
+
+.bm-dock-group {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.bm-dock-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--bm-text);
+}
+
+.bm-time-val {
+  font-family: monospace;
+  font-size: 13px;
+  color: var(--bm-gold);
+  font-weight: 700;
+}
+
+.bm-time-presets {
+  display: flex;
+  gap: 4px;
+}
+
+.bm-time-presets button {
+  padding: 2px 7px;
+  border-radius: 6px;
+  border: 1px solid var(--bm-border);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--bm-muted);
+  font-size: 10.5px;
+  cursor: pointer;
+}
+
+.bm-time-presets button:hover {
+  border-color: var(--bm-gold);
+  color: var(--bm-text);
+}
+
+.bm-gold-slider {
+  width: 100%;
+  accent-color: var(--bm-gold);
+  cursor: pointer;
+}
+
+.bm-phosphor-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--bm-muted);
+  cursor: pointer;
+}
+
+.bm-sim-btns {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.bm-sim-btn {
+  flex: 1 1 120px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--bm-border);
+  background: rgba(38, 42, 46, 0.9);
+  color: var(--bm-text);
+  font-family: var(--bm-font);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.18s;
+}
+
+.bm-sim-btn:hover {
+  border-color: var(--bm-cyan);
+}
+
+.bm-sim-btn.active {
+  background: rgba(72, 209, 204, 0.16);
+  border-color: var(--bm-cyan);
+  color: #B2F7F4;
+}
+
+.bm-arch-sliders {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bm-mini-slider-row {
+  display: grid;
+  grid-template-columns: 88px 1fr auto;
+  align-items: center;
+  gap: 7px;
+  font-size: 11px;
+  color: var(--bm-muted);
+}
+
+.bm-axis-chip {
+  padding: 2px 6px;
+  border-radius: 5px;
+  border: 1px solid var(--bm-border-gold);
+  background: transparent;
+  color: var(--bm-gold);
+  font-size: 10px;
+  cursor: pointer;
+}
+
+/* Async Large Model Loading Progress Overlay */
+.bm-load-overlay {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 30;
+  width: 300px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: rgba(22, 25, 24, 0.92);
+  border: 1px solid var(--bm-border-gold);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.6);
+  text-align: center;
+}
+
+.bm-load-overlay.hidden,
+.hidden {
+  display: none !important;
+}
+
+.bm-load-track {
+  height: 6px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+  margin-bottom: 8px;
+}
+
+.bm-load-bar {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, var(--bm-moss-light), var(--bm-gold));
+  transition: width 0.15s ease;
+}
+
+#bm-load-label {
+  font-size: 11.5px;
+  color: var(--bm-text);
+}
+
+/* Attract Mode Pill & Mobile Touch Guard */
+.bm-attract-pill {
+  position: absolute;
+  top: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  padding: 6px 16px;
+  border-radius: 999px;
+  background: rgba(26, 29, 27, 0.86);
+  border: 1px solid var(--bm-gold);
+  color: var(--bm-gold);
+  font-size: 11.5px;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.bm-mobile-touch-guard {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  z-index: 22;
+  padding: 7px 13px;
+  border-radius: 999px;
+  border: 1px solid var(--bm-border-gold);
+  background: rgba(24, 27, 25, 0.88);
+  color: var(--bm-text);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.bm-mobile-touch-guard.active {
+  background: rgba(122, 154, 91, 0.3);
+  border-color: var(--bm-moss-light);
+}
+
+/* 3D Floating Hotspots & Surface Macro Loupe */
+.bm-hotspots-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 14;
+  overflow: hidden;
+}
+
+.bm-hotspot {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: auto;
+}
+
+.bm-hotspot-dot {
+  display: block;
+  width: 12px;
+  height: 12px;
+  margin-left: -6px;
+  margin-top: -6px;
+  border-radius: 50%;
+  background: var(--bm-gold);
+  border: 2px solid #1A1D1B;
+  box-shadow: 0 0 0 4px rgba(212, 175, 55, 0.28);
+}
+
+.bm-hotspot-card {
+  margin-left: 12px;
+  margin-top: -18px;
+  width: 215px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(22, 25, 24, 0.88);
+  border: 1px solid var(--bm-border-gold);
+  backdrop-filter: blur(8px);
+}
+
+.bm-hotspot-card strong {
+  display: block;
+  font-size: 11px;
+  color: var(--bm-gold);
+  margin-bottom: 2px;
+}
+
+.bm-hotspot-card p {
+  font-size: 10.5px;
+  line-height: 1.38;
+  color: var(--bm-text);
+}
+
+.bm-macro-loupe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 282px;
+  padding: 10px;
+  border-radius: 16px;
+  background: rgba(22, 25, 24, 0.92);
+  border: 1px solid var(--bm-gold);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+}
+
+#bm-loupe-canvas {
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  border: 2px solid var(--bm-gold);
+  flex-shrink: 0;
+}
+
+.bm-loupe-text strong {
+  display: block;
+  font-size: 11.5px;
+  color: var(--bm-gold);
+  margin-bottom: 4px;
+}
+
+.bm-loupe-text p {
+  font-size: 10.5px;
+  line-height: 1.42;
+  color: var(--bm-text);
+}
+
+/* ── Right Configurator Sidebar (Plant-to-Substrate 3-Step Builder) ──────── */
+.bm-config-sidebar {
+  background: var(--bm-surface);
+  border-left: 1px solid var(--bm-border);
+  padding: 18px 18px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-height: calc(100vh - var(--bm-nav-h));
+  overflow-y: auto;
+}
+
+.bm-cfg-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--bm-border);
+}
+
+.bm-cfg-title {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--bm-gold);
+  text-transform: uppercase;
+}
+
+.bm-plants-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+}
+
+.bm-choice-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 9px 10px;
+  border-radius: 11px;
+  border: 1px solid var(--bm-border);
+  background: rgba(26, 29, 27, 0.65);
+  color: var(--bm-text);
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.16s;
+}
+
+.bm-choice-card:hover {
+  border-color: rgba(212, 175, 55, 0.5);
+}
+
+.bm-choice-card.active {
+  background: rgba(122, 154, 91, 0.18);
+  border-color: var(--bm-gold);
+}
+
+.bm-choice-icon {
+  font-size: 18px;
+  line-height: 1.1;
+}
+
+.bm-choice-body strong {
+  display: block;
+  font-size: 12.5px;
+  margin-bottom: 2px;
+}
+
+.bm-choice-body small {
+  display: block;
+  font-size: 10px;
+  color: var(--bm-muted);
+  line-height: 1.3;
+}
+
+.bm-plant-live-note {
+  font-size: 11.5px;
+  line-height: 1.48;
+  color: var(--bm-muted);
+  background: rgba(26, 29, 27, 0.55);
+  padding: 8px 10px;
+  border-radius: 9px;
+  border-left: 2px solid var(--bm-moss-light);
+}
+
+.bm-pill-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.bm-pill-btn {
+  flex: 1 1 auto;
+  padding: 6px 9px;
+  border-radius: 8px;
+  border: 1px solid var(--bm-border);
+  background: rgba(26, 29, 27, 0.65);
+  color: var(--bm-muted);
+  font-family: var(--bm-font);
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.bm-pill-btn.active {
+  background: rgba(212, 175, 55, 0.16);
+  border-color: var(--bm-gold);
+  color: var(--bm-text);
+  font-weight: 600;
+}
+
+.bm-scenes-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+}
+
+.bm-scene-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 9px;
+  border-radius: 10px;
+  border: 1px solid var(--bm-border);
+  background: rgba(26, 29, 27, 0.65);
+  color: var(--bm-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.bm-scene-btn.active {
+  border-color: var(--bm-gold);
+  background: rgba(139, 90, 43, 0.18);
+}
+
+.bm-scene-swatch {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 3px solid #fff;
+  flex-shrink: 0;
+}
+
+.bm-scene-btn strong {
+  display: block;
+  font-size: 11.5px;
+}
+
+.bm-scene-btn small {
+  display: block;
+  font-size: 9.8px;
+  color: var(--bm-muted);
+}
+
+/* Ecological Compatibility Gauges Card */
+.bm-gauges-card {
+  padding: 12px;
+  border-radius: 12px;
+  background: rgba(24, 27, 25, 0.85);
+  border: 1px solid var(--bm-border-gold);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bm-gauges-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.bm-gauges-head strong {
+  font-size: 12px;
+  color: var(--bm-gold);
+}
+
+.bm-est-badge {
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(212, 175, 55, 0.14);
+  color: var(--bm-gold);
+}
+
+.bm-gauge-row {
+  display: grid;
+  grid-template-columns: 88px 1fr 38px;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+}
+
+.bm-gauge-track {
+  height: 7px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.bm-gauge-fill {
+  height: 100%;
+  border-radius: 99px;
+  transition: width 0.35s ease;
+}
+
+.bm-gauge-fill.cyan { background: var(--bm-cyan); }
+.bm-gauge-fill.wood { background: #B87A3D; }
+.bm-gauge-fill.moss { background: var(--bm-moss-light); }
+
+.bm-care-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 6px;
+  border-top: 1px dashed var(--bm-border);
+  font-size: 11.5px;
+}
+
+.bm-care-box strong {
+  color: var(--bm-moss-light);
+}
+
+.bm-cmf-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.bm-cmf-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.05);
+  font-size: 10.5px;
+}
+
+.bm-cmf-chip i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  display: inline-block;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+.bm-cmf-chip small {
+  color: var(--bm-muted);
+}
+
+/* Substrate Model & Biomimetic Texture Pickers */
+.bm-models-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bm-model-btn {
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--bm-border);
+  background: rgba(26, 29, 27, 0.65);
+  color: var(--bm-text);
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.bm-model-btn.active {
+  border-color: var(--bm-gold);
+  background: rgba(122, 154, 91, 0.15);
+}
+
+.bm-model-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 3px;
+}
+
+.bm-model-badge {
+  font-size: 9.8px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--bm-muted);
+}
+
+.bm-model-badge.real {
+  background: rgba(139, 90, 43, 0.32);
+  color: #F2C48D;
+}
+
+.bm-lazy-chip {
+  font-size: 9px;
+  color: var(--bm-gold);
+  font-family: monospace;
+}
+
+.bm-model-btn strong {
+  display: block;
+  font-size: 12px;
+}
+
+.bm-model-btn small {
+  display: block;
+  font-size: 10.5px;
+  color: var(--bm-muted);
+}
+
+.bm-drop-local-label {
+  display: block;
+  text-align: center;
+  padding: 8px 10px;
+  border-radius: 9px;
+  border: 1px dashed var(--bm-border-gold);
+  color: var(--bm-gold);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.bm-drop-local-label:hover {
+  background: rgba(212, 175, 55, 0.1);
+}
+
+.bm-textures-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.bm-tex-btn {
+  padding: 8px 9px;
+  border-radius: 9px;
+  border: 1px solid var(--bm-border);
+  background: rgba(26, 29, 27, 0.65);
+  color: var(--bm-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.bm-tex-btn.active {
+  border-color: var(--bm-moss-light);
+  background: rgba(122, 154, 91, 0.18);
+}
+
+.bm-tex-btn strong {
+  display: block;
+  font-size: 11.5px;
+  margin-bottom: 2px;
+}
+
+.bm-tex-btn small {
+  display: block;
+  font-size: 9.8px;
+  color: var(--bm-muted);
+  line-height: 1.3;
+}
+
+/* Primary Take-Home CTA Buttons */
+.bm-cta-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.bm-cta-gold {
+  width: 100%;
+  padding: 11px 14px;
+  border-radius: 11px;
+  border: 1px solid var(--bm-gold);
+  background: linear-gradient(135deg, #9C7824, #D4AF37);
+  color: #151716;
+  font-family: var(--bm-font);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.15s, filter 0.15s;
+}
+
+.bm-cta-gold:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
+.bm-cta-secondary {
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 11px;
+  border: 1px solid var(--bm-moss-light);
+  background: rgba(85, 107, 47, 0.24);
+  color: var(--bm-text);
+  font-family: var(--bm-font);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.bm-cta-secondary:hover {
+  background: rgba(122, 154, 91, 0.34);
+}
+
+/* ── Scrollytelling Narrative & NSTC Science Chapters ───────────────────── */
+.bm-scrolly-chapters {
+  max-width: 1260px;
+  margin: 0 auto;
+  padding: 40px 28px 96px;
+  display: flex;
+  flex-direction: column;
+  gap: 84px;
+}
+
+.bm-chapter {
+  scroll-margin-top: 76px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.bm-chapter-head {
+  max-width: 820px;
+}
+
+.bm-chapter-head h2 {
+  font-size: clamp(24px, 2.6vw, 36px);
+  font-weight: 700;
+  line-height: 1.25;
+  margin-bottom: 12px;
+  color: var(--bm-text);
+}
+
+.bm-chapter-head p {
+  font-size: 15px;
+  line-height: 1.72;
+  color: var(--bm-muted);
+}
+
+.bm-triad-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+}
+
+.bm-triad-card {
+  padding: 24px;
+  border-radius: 16px;
+  background: var(--bm-surface);
+  border: 1px solid var(--bm-border);
+}
+
+.bm-triad-num {
+  font-family: monospace;
+  font-size: 11px;
+  color: var(--bm-gold);
+  letter-spacing: 0.08em;
+}
+
+.bm-triad-card h3 {
+  font-size: 19px;
+  margin: 8px 0 10px;
+}
+
+.bm-triad-card p {
+  font-size: 13.8px;
+  line-height: 1.68;
+  color: var(--bm-muted);
+}
+
+/* 6-Step Ideation Grid */
+.bm-ideation-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+}
+
+.bm-ideation-card {
+  padding: 18px;
+  border-radius: 16px;
+  background: var(--bm-surface);
+  border: 1px solid var(--bm-border);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.bm-ideation-step {
+  font-family: monospace;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--bm-gold);
+}
+
+.bm-blueprint-svg,
+.bm-ideation-img {
+  width: 100%;
+  height: auto;
+  border-radius: 10px;
+  display: block;
+}
+
+.bm-slot-hint {
+  display: block;
+  font-size: 10px;
+  color: rgba(160, 160, 165, 0.7);
+  margin-top: 4px;
+}
+
+.bm-ideation-card h3 {
+  font-size: 16px;
+}
+
+.bm-ideation-card p {
+  font-size: 13px;
+  line-height: 1.62;
+  color: var(--bm-muted);
+}
+
+/* NSTC Research Chapter */
+.bm-honesty-banner {
+  margin-top: 16px;
+  padding: 14px 18px;
+  border-radius: 12px;
+  background: rgba(212, 175, 55, 0.1);
+  border: 1px solid var(--bm-border-gold);
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.bm-gold-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--bm-gold);
+  margin-top: 5px;
+  flex-shrink: 0;
+}
+
+.bm-honesty-banner strong {
+  display: block;
+  font-size: 13.5px;
+  color: var(--bm-gold);
+  margin-bottom: 3px;
+}
+
+.bm-honesty-banner p {
+  font-size: 12.5px !important;
+  color: var(--bm-text) !important;
+}
+
+.bm-research-cols {
+  display: grid;
+  grid-template-columns: 1fr 1.08fr;
+  gap: 24px;
+  align-items: start;
+}
+
+.bm-research-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.bm-science-card {
+  padding: 20px;
+  border-radius: 16px;
+  background: var(--bm-surface);
+  border: 1px solid var(--bm-border);
+}
+
+.bm-science-card h3 {
+  font-size: 16px;
+  margin-bottom: 12px;
+  color: var(--bm-gold);
+}
+
+.bm-pipeline-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  font-size: 12.5px;
+  color: var(--bm-text);
+}
+
+.bm-pipeline-steps span:nth-child(odd) {
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgba(26, 29, 27, 0.8);
+  border: 1px solid var(--bm-border);
+}
+
+.bm-literature-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.bm-lit-item {
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: var(--bm-surface);
+  border: 1px solid var(--bm-border);
+}
+
+.bm-lit-cite {
+  font-family: monospace;
+  font-size: 11px;
+  color: var(--bm-moss-light);
+}
+
+.bm-lit-item h4 {
+  font-size: 15px;
+  margin: 4px 0 6px;
+}
+
+.bm-lit-item p {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--bm-muted);
+}
+
+.bm-rig-box {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.bm-pulloff-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+/* Before / After Comparison Chapter */
+.bm-tool-showcase {
+  display: grid;
+  grid-template-columns: 1.45fr 1fr;
+  gap: 24px;
+  align-items: center;
+}
+
+.bm-ba-panel {
+  padding: 18px;
+  border-radius: 18px;
+  background: var(--bm-surface);
+  border: 1px solid var(--bm-border);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.bm-ba-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--bm-muted);
+}
+
+.bm-ba-tex-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.bm-mini-pill {
+  padding: 4px 9px;
+  border-radius: 99px;
+  border: 1px solid var(--bm-border);
+  background: rgba(26, 29, 27, 0.7);
+  color: var(--bm-muted);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.bm-mini-pill.active {
+  border-color: var(--bm-gold);
+  color: var(--bm-gold);
+}
+
+.bm-ba-canvas-wrap {
+  width: 100%;
+  height: 320px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--bm-border);
+  cursor: ew-resize;
+}
+
+#bm-ba-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.bm-worker-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.bm-worker-item {
+  padding: 18px;
+  border-radius: 14px;
+  background: var(--bm-surface);
+  border: 1px solid var(--bm-border);
+}
+
+.bm-worker-item strong {
+  display: block;
+  font-size: 15px;
+  color: var(--bm-gold);
+  margin-bottom: 6px;
+}
+
+.bm-worker-item p {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--bm-muted);
+}
+
+/* Physical Editions & 3-Step Mounting Guide */
+.bm-editions-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+
+.bm-edition-card {
+  border-radius: 18px;
+  background: var(--bm-surface);
+  border: 1px solid var(--bm-border);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.bm-photo-slot {
+  margin: 0;
+  background: #161918;
+}
+
+.bm-photo-slot img,
+.bm-photo-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.bm-photo-slot figcaption {
+  padding: 7px 14px;
+  font-size: 10.5px;
+  color: var(--bm-muted);
+  border-bottom: 1px solid var(--bm-border);
+}
+
+.bm-edition-body {
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+}
+
+.bm-edition-tag {
+  align-self: flex-start;
+  font-family: monospace;
+  font-size: 10.5px;
+  padding: 3px 8px;
+  border-radius: 5px;
+  background: rgba(139, 90, 43, 0.25);
+  color: #E8B882;
+}
+
+.bm-edition-tag.moss {
+  background: rgba(122, 154, 91, 0.25);
+  color: #B4D494;
+}
+
+.bm-edition-spec {
+  font-family: monospace;
+  font-size: 12.5px;
+  color: var(--bm-gold);
+}
+
+.bm-edition-body p {
+  font-size: 13.5px;
+  line-height: 1.62;
+  color: var(--bm-muted);
+}
+
+.bm-outline-btn {
+  margin-top: auto;
+  align-self: flex-start;
+  padding: 8px 14px;
+  border-radius: 9px;
+  border: 1px solid var(--bm-border-gold);
+  background: transparent;
+  color: var(--bm-gold);
+  font-family: var(--bm-font);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.bm-outline-btn:hover {
+  background: rgba(212, 175, 55, 0.14);
+}
+
+.bm-mounting-guide {
+  padding: 26px;
+  border-radius: 18px;
+  background: var(--bm-surface);
+  border: 1px solid var(--bm-border);
+}
+
+.bm-mounting-guide h3 {
+  font-size: 19px;
+  margin-bottom: 18px;
+}
+
+.bm-mount-steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+}
+
+.bm-mount-card {
+  padding: 16px;
+  border-radius: 12px;
+  background: rgba(26, 29, 27, 0.72);
+  border: 1px solid var(--bm-border);
+}
+
+.bm-mount-num {
+  font-family: monospace;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--bm-gold);
+}
+
+.bm-mount-card h4 {
+  font-size: 14.5px;
+  margin: 6px 0;
+}
+
+.bm-mount-card p {
+  font-size: 12.8px;
+  line-height: 1.6;
+  color: var(--bm-muted);
+}
+
+.bm-footer {
+  border-top: 1px solid var(--bm-border);
+  padding: 28px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--bm-muted);
+}
+
+/* ── Recipe Poster Modal ─────────────────────────────────────────────────── */
+.bm-poster-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  background: rgba(12, 14, 13, 0.84);
+  backdrop-filter: blur(12px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.bm-poster-dialog {
+  width: min(920px, 100%);
+  max-height: 92vh;
+  overflow-y: auto;
+  border-radius: 20px;
+  background: var(--bm-surface);
+  border: 1px solid var(--bm-border-gold);
+  padding: 22px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) 300px;
+  gap: 20px;
+}
+
+.bm-poster-preview-wrap {
+  background: #131514;
+  border-radius: 14px;
+  padding: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#bm-poster-canvas {
+  max-width: 100%;
+  max-height: 74vh;
+  height: auto;
+  border-radius: 10px;
+}
+
+.bm-poster-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.bm-share-url-box {
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--bm-border);
+  background: #16181A;
+  color: var(--bm-muted);
+  font-size: 11px;
+}
+
+/* ── Responsive Breakpoints (Tablet & Mobile 390×844) ────────────────────── */
+@media (max-width: 1120px) {
+  .bm-nav-jumps,
+  .bm-brand-sub {
+    display: none;
+  }
+  #bm-hero-stage {
+    grid-template-columns: 1fr;
+  }
+  .bm-stage-viewport {
+    position: relative;
+    top: 0;
+    height: 68vh;
+    min-height: 500px;
+  }
+  .bm-config-sidebar {
+    max-height: none;
+    border-left: none;
+    border-top: 1px solid var(--bm-border);
+  }
+  .bm-stage-dock {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .bm-triad-grid,
+  .bm-ideation-grid,
+  .bm-research-cols,
+  .bm-tool-showcase,
+  .bm-editions-grid,
+  .bm-mount-steps,
+  .bm-poster-dialog {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  #bm-global-nav {
+    padding: 0 10px;
+    gap: 6px;
+  }
+  .bm-brand-title {
+    font-size: 11.5px;
+  }
+  .bm-mode-btn {
+    padding: 5px 9px;
+    font-size: 11px;
+  }
+  .bm-stage-header-overlay {
+    top: 52px;
+    left: 14px;
+    right: 14px;
+  }
+  .bm-stage-header-overlay h1 {
+    font-size: 19px;
+  }
+  .bm-stage-header-overlay p,
+  .bm-model-hud {
+    display: none;
+  }
+  .bm-stage-viewport {
+    height: 64vh;
+    min-height: 470px;
+  }
+  .bm-stage-dock {
+    left: 10px;
+    right: 10px;
+    bottom: 10px;
+    padding: 9px 11px;
+  }
+  .bm-plants-grid,
+  .bm-scenes-grid,
+  .bm-textures-grid {
+    grid-template-columns: 1fr;
+  }
+}

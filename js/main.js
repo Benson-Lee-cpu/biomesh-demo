@@ -35,7 +35,8 @@ import { buildSoftExclusion, softPaintedFaces } from './softMask.js';
 import { PaintTree } from './paintTree.js';
 import { runFastDiagnostics, runExpensiveDiagnostics,
          getEdgePositions } from './meshValidation.js';
-import { t, tHtml, initLang, setLang, getLang, applyTranslations, TRANSLATIONS } from './i18n.js';
+import { t, tHtml, initLang, setLang, getLang, onLangChange, applyTranslations, TRANSLATIONS } from './i18n.js';
+import { initShowcaseApp } from './showcase/showcaseApp.js';
 import { getScaleReferenceLengths, isStampActive, stampFrame, stampUV, stampUntouchedFaces, buildStampDepth,
          STAMP_DEPTH_RES, stampAxes, stampSurfaceAt, MODE_OUTLINE_WRAP } from './mapping.js';
 import { buildOutlineWrap, outlineWrapPlaces } from './outlineWrap.js';
@@ -7779,3 +7780,38 @@ async function loadModelFromUrlParam() {
   }
 }
 loadModelFromUrlParam();
+
+// ── Bio Mesh × BumpMesh Dual-Mode Exhibition Bridge ──────────────────────────
+onLangChange((newLang) => {
+  const sel = document.getElementById('lang-select');
+  if (sel && sel.value !== newLang) sel.value = newLang;
+  document.querySelectorAll('#mapping-mode option[data-i18n-opt]').forEach((opt) => {
+    opt.textContent = t(opt.dataset.i18nOpt);
+  });
+  try {
+    gallery.refreshText();
+    _renderLayerStrip();
+    _syncScaleUI();
+  } catch { /* ignore during early init */ }
+});
+
+initShowcaseApp({
+  handoff: async ({ file, presetName, fallbackPresetName, amplitude, scaleMm, mappingMode }) => {
+    if (file) {
+      await handleModelFile(file);
+    }
+    if (!_selectPresetByName(presetName, false) && fallbackPresetName) {
+      _selectPresetByName(fallbackPresetName, false);
+    }
+    applySettingsSnapshot({
+      version: PROJECT_VERSION,
+      mappingMode: mappingMode ?? 3,
+      scaleU: scaleMm ?? 24,
+      scaleV: scaleMm ?? 24,
+      lockScale: true,
+      textureHeight: amplitude ?? 0.85,
+      noDownwardZ: true,
+    });
+    _scheduleUndoCapture();
+  },
+});

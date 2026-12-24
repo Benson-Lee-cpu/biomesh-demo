@@ -3,12 +3,12 @@
   Copyright (c) 2026 CNCKitchen (Stefan Hermann) and contributors
   SPDX-License-Identifier: AGPL-3.0-only
 -->
-<html lang="en" data-lang="en">
+<html lang="zh-TW" data-lang="zh-TW">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BumpMesh by CNC Kitchen</title>
-  <meta name="description" content="BumpMesh by CNC Kitchen is a browser-based tool for adding displacement textures to STL, OBJ, and 3MF models locally, then exporting printable textured meshes." />
+  <title>Bio Mesh × BumpMesh — 桌上附生微生態互動展示與 3D 微結構工作台</title>
+  <meta name="description" content="Bio Mesh × BumpMesh：結合仙人掌骨維管束孔隙、樹皮微結構逆向工程與瀏覽器端 3D 網格位移工具的雙模式互動設計展網站。" />
   <link rel="canonical" href="https://bumpmesh.com/" />
   <meta property="og:locale" content="en_US" />
   <meta property="og:type" content="website" />
@@ -28,7 +28,11 @@
   <meta name="twitter:image" content="https://bumpmesh.com/assets/preview.jpg" />
   <meta name="twitter:image:alt" content="BumpMesh interface for previewing and exporting textured 3D models" />
   <link rel="icon" type="image/png" href="logo.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="showcase.css" />
   <script>
     // Apply saved theme before first paint to avoid flash
     (function() {
@@ -40,7 +44,239 @@
     })();
   </script>
 </head>
-<body>
+<body data-app-mode="showcase">
+  <!-- ─── Floating Glassmorphism Dual-Mode Exhibition Navbar ───────── -->
+  <nav id="bm-global-nav" aria-label="Primary mode navigation">
+    <a href="#bm-hero-stage" class="bm-brand">
+      <span class="bm-brand-mark" aria-hidden="true"></span>
+      <span class="bm-brand-title">BIO MESH × BUMPMESH</span>
+      <span class="bm-brand-sub">Desktop Epiphytic Micro-Ecology</span>
+    </a>
+
+    <div class="bm-mode-switch" role="tablist" aria-label="Mode Switcher">
+      <button type="button" id="nav-mode-showcase" class="bm-mode-btn active" data-bm-copy="navShowcase">Bio Mesh 展場體驗 Showcase</button>
+      <button type="button" id="nav-mode-studio" class="bm-mode-btn" data-bm-copy="navStudio">BumpMesh 完整編輯器 Studio</button>
+    </div>
+
+    <div id="bm-nav-jumps" class="bm-nav-jumps">
+      <a href="#bm-hero-stage" data-bm-copy="jumpDemo">生態劇場</a>
+      <a href="#bm-sec-origin" data-bm-copy="jumpOrigin">靈感起源</a>
+      <a href="#bm-sec-ideation" data-bm-copy="jumpIdeation">6 步演進</a>
+      <a href="#bm-sec-research" data-bm-copy="jumpResearch">國科會研究</a>
+      <a href="#bm-sec-tool" data-bm-copy="jumpTool">工具誕生</a>
+      <a href="#bm-sec-editions" data-bm-copy="jumpEditions">雙版規格</a>
+    </div>
+
+    <div class="bm-nav-tools">
+      <button type="button" id="bm-sound-toggle" class="bm-icon-pill" aria-pressed="false" title="Web Audio 水滴與觸覺音效開關（預設靜音）">🔇</button>
+      <button type="button" id="bm-attract-toggle" class="bm-icon-pill active" aria-pressed="true" title="45 秒閒置展場自動環繞待機模式">⟳ Auto</button>
+      <div class="bm-lang-pills" role="group" aria-label="Language">
+        <button type="button" id="bm-lang-zh" class="active">繁中</button>
+        <button type="button" id="bm-lang-en">EN</button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ─── Mode 1: Bio Mesh Exhibition Showcase ─────────────────────── -->
+  <div id="showcase-app">
+    <section id="bm-hero-stage">
+      <!-- Left: Immersive 3D Tabletop Micro-Ecology Stage -->
+      <div id="bm-stage-viewport" class="bm-stage-viewport">
+        <button type="button" id="bm-mobile-touch-guard" class="bm-mobile-touch-guard hidden"></button>
+        <div id="bm-attract-pill" class="bm-attract-pill hidden" data-bm-copy="attractBadge">展場待機環繞中（點擊任意處接手互動）</div>
+
+        <div class="bm-stage-header-overlay">
+          <span class="bm-kicker" data-bm-copy="heroKicker">NSTC BIOMIMETIC EPIPHYTIC SUBSTRATE · 桌上附生微生態設計展</span>
+          <h1 data-bm-copy="heroTitle">現場打造屬於你植物的桌上生態空間</h1>
+          <p data-bm-copy="heroSubtitle">結合仙人掌骨維管束孔隙、樹皮微結構逆向工程與多材料 3D 列印呼吸晶格</p>
+        </div>
+
+        <div class="bm-stage-top-right">
+          <button type="button" id="bm-hotspots-btn" class="bm-glass-btn" data-bm-copy="hotspotsBtn">📍 內部結構標註</button>
+          <button type="button" id="bm-loupe-btn" class="bm-glass-btn" data-bm-copy="loupeBtn">🔍 微距放大鏡</button>
+          <button type="button" id="bm-scale-prop-btn" class="bm-glass-btn" data-bm-copy="scalePropBtn">☕ 實體比例尺參考物</button>
+          <button type="button" id="bm-snapshot-btn" class="bm-glass-btn" data-bm-copy="snapshotBtn">📸 高解析截圖</button>
+          <button type="button" id="bm-panel-collapse" class="bm-glass-btn" data-bm-copy="collapsePanelBtn">收合控制面板</button>
+        </div>
+
+        <canvas id="showcase-canvas" role="img" aria-label="Bio Mesh 3D Desktop Micro-Ecology Preview"></canvas>
+
+        <!-- 3D Projected Hotspots & Macro Loupe Overlays -->
+        <div id="bm-hotspots-layer" class="bm-hotspots-layer hidden"></div>
+        <div id="bm-macro-loupe" class="bm-macro-loupe hidden">
+          <canvas id="bm-loupe-canvas" width="128" height="128"></canvas>
+          <div class="bm-loupe-text">
+            <strong id="bm-loupe-title"></strong>
+            <p id="bm-loupe-desc"></p>
+          </div>
+        </div>
+
+        <!-- Async Heavy .3mf Model Progress Bar -->
+        <div id="bm-load-overlay" class="bm-load-overlay hidden" role="status" aria-live="polite">
+          <div class="bm-load-track"><div id="bm-load-bar" class="bm-load-bar"></div></div>
+          <span id="bm-load-label">Loading 3D Specimen…</span>
+        </div>
+
+        <!-- WebGL Graceful Fallback -->
+        <div id="bm-webgl-fallback" class="bm-load-overlay hidden" role="alert">
+          <p>您的瀏覽器環境目前無法啟用 WebGL 3D 硬體加速，下方研究圖解與架構說明仍可完整瀏覽。</p>
+        </div>
+
+        <!-- Live Model Dimensions & Triangle Count HUD -->
+        <div id="bm-model-hud" class="bm-model-hud"></div>
+
+        <!-- Bottom Floating Physics & Architectural Section Dock -->
+        <div class="bm-stage-dock">
+          <!-- Circadian 24h Shadow Play -->
+          <div class="bm-dock-group">
+            <div class="bm-dock-head">
+              <span data-bm-copy="circadianTitle">24H 晝夜孔隙光影劇場</span>
+              <span id="bm-time-display" class="bm-time-val">16:30</span>
+              <div class="bm-time-presets">
+                <button type="button" data-time-preset="6.5">06:30</button>
+                <button type="button" data-time-preset="12.5">12:30</button>
+                <button type="button" data-time-preset="17.5">17:30</button>
+                <button type="button" data-time-preset="22.5">22:30</button>
+              </div>
+            </div>
+            <input type="range" id="bm-time-slider" class="bm-gold-slider" min="0" max="24" step="0.1" value="16.5" aria-label="24-hour circadian sunlight time" />
+            <label class="bm-phosphor-row">
+              <input type="checkbox" id="bm-phosphor-chk" />
+              <span data-bm-copy="phosphorLabel">微光夜燈概念預覽（無頻閃低光害延伸）</span>
+            </label>
+          </div>
+
+          <!-- Watering & Bottom Lattice Chimney Convection -->
+          <div class="bm-dock-group">
+            <div class="bm-sim-btns">
+              <button type="button" id="bm-water-sim-btn" class="bm-sim-btn" data-bm-copy="waterBtn">💧 模擬澆水滲流</button>
+              <button type="button" id="bm-vent-sim-btn" class="bm-sim-btn" aria-pressed="false" data-bm-copy="ventBtn">🌬️ 底部煙囪對流</button>
+            </div>
+          </div>
+
+          <!-- Cross-Section Cutaway & Exploded View -->
+          <div class="bm-dock-group bm-arch-sliders">
+            <div class="bm-mini-slider-row">
+              <label for="bm-cutaway-slider" data-bm-copy="cutawayLabel">建築剖面切片</label>
+              <input type="range" id="bm-cutaway-slider" class="bm-gold-slider" min="0" max="92" step="1" value="0" />
+              <button type="button" id="bm-cutaway-axis" class="bm-axis-chip">Y 垂直</button>
+            </div>
+            <div class="bm-mini-slider-row">
+              <label for="bm-explode-slider" data-bm-copy="explodeLabel">分區爆炸視圖</label>
+              <input type="range" id="bm-explode-slider" class="bm-gold-slider" min="0" max="100" step="1" value="0" />
+              <span style="font-size:10px;opacity:.6">0–100%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: 3-Step Plant-to-Substrate Configurator Panel -->
+      <aside class="bm-config-sidebar" aria-label="Plant to Substrate Configurator">
+        <div class="bm-cfg-block">
+          <span class="bm-cfg-title" data-bm-copy="step1Title">STEP 1 · 選擇你的附生植物主角</span>
+          <div id="bm-plants-grid" class="bm-plants-grid"></div>
+          <div id="bm-plant-live-note" class="bm-plant-live-note"></div>
+        </div>
+
+        <div class="bm-cfg-block">
+          <span class="bm-cfg-title" data-bm-copy="step2Title">STEP 2 · 日常光線與澆水習慣</span>
+          <div id="bm-light-row" class="bm-pill-row"></div>
+          <div id="bm-water-row" class="bm-pill-row"></div>
+        </div>
+
+        <div class="bm-cfg-block">
+          <span class="bm-cfg-title" data-bm-copy="step3Title">STEP 3 · 桌上空間與光影情境</span>
+          <div id="bm-scenes-grid" class="bm-scenes-grid"></div>
+        </div>
+
+        <!-- Ecological Compatibility Gauges (Honestly labeled as Concept Estimation) -->
+        <div class="bm-gauges-card">
+          <div class="bm-gauges-head">
+            <strong data-bm-copy="gaugeTitle">生態適配度儀表</strong>
+            <span class="bm-est-badge" data-bm-copy="gaugeDisclaimer">設計概念估算／示意模擬</span>
+          </div>
+          <div class="bm-gauge-row">
+            <span data-bm-copy="gaugeAeration">通氣排濕性</span>
+            <div class="bm-gauge-track"><div id="bm-bar-aeration" class="bm-gauge-fill cyan" style="width:88%"></div></div>
+            <strong id="bm-val-aeration">88%</strong>
+          </div>
+          <div class="bm-gauge-row">
+            <span data-bm-copy="gaugeMoisture">親水鎖水性</span>
+            <div class="bm-gauge-track"><div id="bm-bar-moisture" class="bm-gauge-fill wood" style="width:84%"></div></div>
+            <strong id="bm-val-moisture">84%</strong>
+          </div>
+          <div class="bm-gauge-row">
+            <span data-bm-copy="gaugeGrip">根毛機械抓附</span>
+            <div class="bm-gauge-track"><div id="bm-bar-grip" class="bm-gauge-fill moss" style="width:92%"></div></div>
+            <strong id="bm-val-grip">92%</strong>
+          </div>
+          <div class="bm-care-box">
+            <span data-bm-copy="careRhythmLabel">概念估算照護節奏</span>
+            <strong id="bm-care-rhythm-val">約每 4–6 天澆透一次</strong>
+          </div>
+          <div id="bm-active-cmf-chips" class="bm-cmf-chips"></div>
+        </div>
+
+        <!-- Substrate Model & Real Scan .3mf Selector -->
+        <div class="bm-cfg-block">
+          <span class="bm-cfg-title" data-bm-copy="modelSelectTitle">基質模型切換（含本機實測仙人掌骨 .3mf）</span>
+          <div id="bm-models-list" class="bm-models-list"></div>
+          <label class="bm-drop-local-label" for="bm-local-model-input" data-bm-copy="dropLocalBtn">
+            📂 拖放或載入本機 .3mf / .stl / .glb 實測模型
+          </label>
+          <input type="file" id="bm-local-model-input" accept=".3mf,.stl,.obj,.glb,.gltf" hidden />
+          <label class="bm-phosphor-row">
+            <input type="checkbox" id="bm-preserve-color-chk" checked />
+            <span data-bm-copy="preserveColorLbl">保留 3MF 內嵌多材質原色</span>
+          </label>
+        </div>
+
+        <!-- Biomimetic Micro-Textures -->
+        <div class="bm-cfg-block">
+          <span class="bm-cfg-title" data-bm-copy="texSelectTitle">表面仿生微結構（可帶入 Studio 位移匯出）</span>
+          <div id="bm-textures-grid" class="bm-textures-grid"></div>
+        </div>
+
+        <!-- Take-Home Artifact & Studio Handoff CTAs -->
+        <div class="bm-cta-stack">
+          <button type="button" id="bm-open-poster-btn" class="bm-cta-gold" data-bm-copy="posterBtn">✦ 生成專屬桌上生態配方卡</button>
+          <button type="button" id="bm-handoff-studio-btn" class="bm-cta-secondary" data-bm-copy="handoffBtn">◈ 帶入 Studio 匯出可列印 3D 檔</button>
+        </div>
+      </aside>
+    </section>
+
+    <!-- Scrollytelling Narrative & NSTC Research Chapters -->
+    <div id="bm-scrolly-chapters" class="bm-scrolly-chapters"></div>
+
+    <footer class="bm-footer">
+      <p>Bio Mesh × BumpMesh Rebuild · NSTC Biomimetic Epiphytic Substrate Research Exhibition · Licensed under <strong>AGPL-3.0-only</strong> (Upstream Displacement Engine by CNC Kitchen / Stefan Hermann)</p>
+    </footer>
+  </div>
+
+  <!-- Take-Home Ecological Recipe Poster Modal -->
+  <div id="bm-poster-modal" class="bm-poster-modal hidden" role="dialog" aria-modal="true" aria-label="Ecological Recipe Card Generator">
+    <div class="bm-poster-dialog">
+      <div class="bm-poster-preview-wrap">
+        <canvas id="bm-poster-canvas" width="1080" height="1920"></canvas>
+      </div>
+      <div class="bm-poster-controls">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <strong style="color:var(--bm-gold);font-size:15px">專屬桌上生態配方卡</strong>
+          <button type="button" id="bm-poster-close" class="bm-icon-pill" aria-label="Close">✕</button>
+        </div>
+        <p style="font-size:12px;color:var(--bm-muted);line-height:1.5">已自動合成當前 3D 生態視角、CMF 線材配方與離線 QR Code（掃描即可還原此設定）。</p>
+        <div class="bm-pill-row">
+          <button type="button" class="bm-pill-btn active" data-poster-orient="story">直式 IG Story (1080×1920)</button>
+          <button type="button" class="bm-pill-btn" data-poster-orient="landscape">橫式展覽卡 (1600×1000)</button>
+        </div>
+        <button type="button" id="bm-poster-download" class="bm-cta-gold">⬇ 下載高畫質 PNG 配方海報</button>
+        <input type="text" id="bm-share-url-input" class="bm-share-url-box" readonly aria-label="Shareable configuration URL" />
+        <button type="button" id="bm-copy-share-url" class="bm-cta-secondary">🔗 複製專屬配方分享連結</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── Mode 2: Original BumpMesh Full Studio Editor (100% Preserved) ── -->
   <header>
     <div class="logo">
       <img src="logo.png" alt="BumpMesh" width="24" height="24" />

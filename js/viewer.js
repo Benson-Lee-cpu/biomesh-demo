@@ -834,10 +834,16 @@ export function setTurntable(on, onStop = null) {
   _turntable = on ? { last: performance.now(), onStop } : null;
 }
 
+export function forceViewerResize() {
+  if (renderer && renderer.domElement) onResize();
+}
+
 function onResize() {
   const el = renderer.domElement.parentElement;
+  if (!el) return;
   const w = el.clientWidth;
   const h = el.clientHeight;
+  if (w <= 0 || h <= 0) return;
   renderer.setSize(w, h, false);
   const aspect = w / h;
   // Update both cameras so switching stays seamless
