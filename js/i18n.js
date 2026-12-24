@@ -22,14 +22,21 @@ export const TRANSLATIONS = {
   ru: { 'lang.name': 'Русский' },
   uk: { 'lang.name': 'Українська' },
   ja: { 'lang.name': '日本語' },
+  'zh-TW': { 'lang.name': '繁體中文' },
   zh: { 'lang.name': '简体中文' },
   ko: { 'lang.name': '한국어' },
 };
 
 // ── Module state ──────────────────────────────────────────────────────────────
 
-let _currentLang = 'en';
+let _currentLang = 'zh-TW';
 const _cache = {};
+const _langListeners = new Set();
+
+export function onLangChange(fn) {
+  _langListeners.add(fn);
+  return () => _langListeners.delete(fn);
+}
 
 /**
  * Load a language file into the cache.
@@ -111,6 +118,7 @@ export async function setLang(lang) {
   document.documentElement.setAttribute('lang', lang);
 
   applyTranslations();
+  _langListeners.forEach((fn) => { try { fn(_currentLang); } catch (e) { console.error(e); } });
   return true;
 }
 
@@ -153,15 +161,16 @@ export function applyTranslations() {
  * of text. The caller should surface a visible warning in this case.
  */
 export async function initLang() {
+  const urlLang = new URLSearchParams(location.search).get('lang');
   const saved   = localStorage.getItem('stlt-lang');
-  const browser = navigator.language.split('-')[0];
 
-  if (saved && TRANSLATIONS[saved]) {
+  if (urlLang && TRANSLATIONS[urlLang]) {
+    _currentLang = urlLang;
+  } else if (saved && TRANSLATIONS[saved]) {
     _currentLang = saved;
-  } else if (TRANSLATIONS[browser]) {
-    _currentLang = browser;
   } else {
-    _currentLang = 'en';
+    // Default to Traditional Chinese ('zh-TW') per Bio Mesh Exhibition specification
+    _currentLang = 'zh-TW';
   }
 
   // Set attributes before the async load so CSS/JS reading `lang` works immediately.
@@ -190,5 +199,6 @@ export async function initLang() {
   }
 
   applyTranslations();
+  _langListeners.forEach((fn) => { try { fn(_currentLang); } catch (e) { console.error(e); } });
   return { enFailed: !enOk };
 }
