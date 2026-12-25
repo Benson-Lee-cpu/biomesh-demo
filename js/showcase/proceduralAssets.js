@@ -8,7 +8,6 @@
 
 import * as THREE from 'three';
 import { CMF_MATERIALS } from '../data/assetsManifest.js';
-import { buildPhotorealisticPlant } from './botanicalPlants.js';
 
 const _biomimeticMapCache = new Map();
 const _deskMapCache = new Map();
@@ -95,7 +94,7 @@ export function getBiomimeticTextureSet(textureId = 'camphor') {
       } else if (textureId === 'cholla') {
         // Elongated vertical diamond vascular macropore relief
         const vor = seamlessVoronoi(u, v * 0.42, 14);
-        const rim = Math.smoothstep ? 0 : Math.min(1, Math.max(0, (vor.d1 - 0.24) / 0.36));
+        const rim = Math.min(1, Math.max(0, (vor.d1 - 0.24) / 0.36));
         const strut = rim * rim * (3 - 2 * rim);
         const fiber = seamlessNoise(u, v * 0.3, 36) * 0.18;
         h = strut * 0.82 + fiber;
@@ -180,12 +179,12 @@ export function getBiomimeticTextureSet(textureId = 'camphor') {
  * Generate high-craft 1024×1024 PBR tabletop maps (Albedo + directional Roughness + Bump)
  * for Oak / Concrete / Walnut / Museum Plinth so grazing window & lamp light pulls satin reflection.
  */
-export function getDeskPBRMaps(sceneConfig) {
-  const key = sceneConfig.id;
+export function getDeskPBRMaps(sceneConfig, isMobile = false) {
+  const key = `${sceneConfig.id}:${isMobile ? 'm' : 'd'}`;
   if (_deskMapCache.has(key)) return _deskMapCache.get(key);
 
-  const W = 1024;
-  const H = 1024;
+  const W = isMobile ? 512 : 1024;
+  const H = isMobile ? 512 : 1024;
   const colCanvas = document.createElement('canvas');
   colCanvas.width = W;
   colCanvas.height = H;
@@ -1109,14 +1108,6 @@ export function buildProceduralBioMesh(kind = 'multi-material', textureId = 'cam
     triangles: Math.round(tris),
     sizeMm: { x: outerR * 2, y: totalH, z: outerR * 2 },
   };
-}
-
-/**
- * Build Photorealistic Botanical 3D Companion Epiphytic Plant + Sphagnum Moss Pad
- * Automatically positioned onto the front-upper mounting saddle of the active substrate!
- */
-export function buildCompanionPlant(plantId, substrateSizeMm = { x: 90, y: 330, z: 90 }) {
-  return buildPhotorealisticPlant(plantId, substrateSizeMm);
 }
 
 /**

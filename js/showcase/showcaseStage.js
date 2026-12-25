@@ -33,7 +33,6 @@ import {
   getLampHaloTexture,
   createDynamicSkyCanvas,
   buildProceduralBioMesh,
-  buildCompanionPlant,
   buildScaleReferenceProp,
 } from './proceduralAssets.js';
 import {
@@ -53,7 +52,7 @@ const PLANT_GLB_MAP = {
 };
 
 export class ShowcaseStage {
-  constructor(canvas, callbacks = {}) {
+  constructor(canvas, callbacks = {}, initialState = {}) {
     this.canvas = canvas;
     this.cb = callbacks; // { onModelStats, onLoadProgress, onHotspotsUpdate, onAttractChange, onWebGLError }
 
@@ -64,14 +63,15 @@ export class ShowcaseStage {
     this.disposed = false;
     this._rafId = null;
     this._clock = new THREE.Clock();
+    this._lastAttractTimeSync = 0;
 
-    // Active state
+    // Active state (initialized directly from URL query to avoid double initial model load)
     this.state = {
-      modelId: 'multi-ed',
-      plantId: 'platycerium',
-      textureId: 'camphor',
-      sceneId: 'oak',
-      timeHours: 16.5,
+      modelId: initialState.modelId || 'multi-ed',
+      plantId: initialState.plantId || 'platycerium',
+      textureId: initialState.textureId || 'camphor',
+      sceneId: initialState.sceneId || 'oak',
+      timeHours: Number.isFinite(initialState.timeHours) ? initialState.timeHours : 16.5,
       phosphorGlow: false,
       ventilation: false,
       cutaway: 0,       // 0 = uncut, 0.01..0.95 = active cut
@@ -134,31 +134,33 @@ export class ShowcaseStage {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
-    // WebGL context lost / restored graceful recovery
-    this.canvas.addEventListener('webglcontextlost', (e) => {
+    // WebGL context lost / restored graceful recovery (stored refs for clean dispose!)
+    this._onContextLost = (e) => {
       e.preventDefault();
-      this.paused = true;
+      this.setPaused(true);
       this.cb.onWebGLError?.(new Error('WebGL context lost'));
-    });
-    this.canvas.addEventListener('webglcontextrestored', () => {
-      this.paused = false;
+    };
+    this._onContextRestored = () => {
+      this.setPaused(false);
       this.cb.onWebGLError?.(null);
-    });
+    };
+    this.canvas.addEventListener('webglcontextlost', this._onContextLost);
+    this.canvas.addEventListener('webglcontextrestored', this._onContextRestored);
 
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color('#232522');
     this.scene.fog = new THREE.FogExp2('#232522', 0.00038);
 
-    // 36° FOV (~50mm interior photography lens, minimizes wide-angle distortion)
+    // 36° FOV (~50mm interior photography lens), pulled back slightly so crown, tray & lamp breathe cleanly
     this.camera = new THREE.PerspectiveCamera(36, 16 / 10, 4, 4200);
-    this.camera.position.set(222, 244, 560);
+    this.camera.position.set(215, 258, 695);
 
     this.controls = new OrbitControls(this.camera, this.canvas);
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.065;
-    this.controls.target.set(-10, 158, -18);
-    this.controls.minDistance = 150;
-    this.controls.maxDistance = 960;
+    this.controls.target.set(-18, 158, -10);
+    this.controls.minDistance = 160;
+    this.controls.maxDistance = 740; // Clamped inside Nordic room walls so camera never clips outside!
     this.controls.maxPolarAngle = Math.PI * 0.492; // Prevent camera clipping below tabletop!
     this.controls.minPolarAngle = 0.14;
 
@@ -172,11 +174,12 @@ export class ShowcaseStage {
     this._buildConvectionSimulation();
 
     // ResizeObserver keeps viewport razor-sharp at any desktop/mobile split
-    this._resizeObserver = new ResizeObserver(() => this.resize());
+    this._onWindowResize = () => this.resize();
+    this._resizeObserver = new ResizeObserver(this._onWindowResize);
     if (this.canvas.parentElement) {
       this._resizeObserver.observe(this.canvas.parentElement);
     }
-    window.addEventListener('resize', () => this.resize());
+    window.addEventListener('resize', this._onWindowResize);
     this.resize();
 
     // Initial scene setup
@@ -275,17 +278,17 @@ export class ShowcaseStage {
           c.receiveShadow = !/WindowSkyPane/i.test(c.name);
           if (c.material && c.material.name) {
             const mName = c.material.name;
-            // Upgrade sheer linen curtain to translucent backlit MeshPhysicalMaterial
+            // Sheer backlit linen curtain (fast single-pass transparency — avoids extra full-scene transmission render!)
             if (mName === 'NordicLinenCurtain') {
-              c.material = new THREE.MeshPhysicalMaterial({
+              c.material = new THREE.MeshStandardMaterial({
                 name: mName,
                 color: new THREE.Color('#F0ECE4'),
-                roughness: 0.88,
+                roughness: 0.90,
                 metalness: 0.0,
-                transmission: 0.24,
-                thickness: 4.0,
+                emissive: new THREE.Color('#F4EDE0'),
+                emissiveIntensity: 0.12,
                 transparent: true,
-                opacity: 0.88,
+                opacity: 0.86,
                 side: THREE.DoubleSide,
               });
             } else if (mName === 'NordicLampShade') {
@@ -393,18 +396,20 @@ export class ShowcaseStage {
     };
 
     // Dual-layer contact shadow directly under Bio Mesh / Stoneware Tray (tight dark rim + wide soft bounce)
-    addContactDisc(0, 0, 86, 0.82, 0.48);
-    addContactDisc(0, 0, 142, 0.34, 0.38);
+    this._heroContactInner = addContactDisc(0, 0, 86, 0.82, 0.65);
+    this._heroContactOuter = addContactDisc(0, 0, 142, 0.34, 0.50);
 
     // Contact AO under repositioned Table Lamp (-440, -55)
-    addContactDisc(-440, -55, 68, 0.76, 0.45);
-    addContactDisc(-440, -55, 112, 0.28, 0.36);
+    addContactDisc(-440, -55, 68, 0.76, 0.58);
+    addContactDisc(-440, -55, 112, 0.28, 0.45);
 
     // Contact AO under Brushed Brass Plant Mister (+268, -92)
-    addContactDisc(268, -92, 48, 0.68, 0.45);
+    addContactDisc(268, -92, 48, 0.68, 0.56);
     // Contact AO under Cork Coaster (+215, +118) & Design Book (+340, +105)
-    addContactDisc(215, 118, 56, 0.50, 0.42);
-    addContactDisc(340, 105, 138, 0.44, 0.40);
+    addContactDisc(215, 118, 56, 0.50, 0.52);
+    const bookAO = addContactDisc(340, 105, 102, 0.42, 0.48);
+    bookAO.scale.set(0.95, 1.24, 1);
+    bookAO.rotation.y = 0.14;
 
     // Subtle architectural Corner AO strips (back wall–desk seam & left–back wall vertical corner)
     const wallSeam = new THREE.Mesh(
@@ -418,15 +423,15 @@ export class ShowcaseStage {
       new THREE.PlaneGeometry(1560, 88).rotateX(-Math.PI / 2),
       new THREE.MeshBasicMaterial({ map: cornerTex, transparent: true, opacity: 0.42, depthWrite: false })
     );
-    deskBackSeam.position.set(0, 0.5, -316);
+    deskBackSeam.position.set(0, 0.72, -316);
     this.envGroup.add(deskBackSeam);
 
+    // Upright vertical corner AO strip running down the left wall / back wall intersection
     const leftCorner = new THREE.Mesh(
-      new THREE.PlaneGeometry(110, 1500),
-      new THREE.MeshBasicMaterial({ map: cornerTex, transparent: true, opacity: 0.44, depthWrite: false })
+      new THREE.PlaneGeometry(120, 1500),
+      new THREE.MeshBasicMaterial({ map: cornerTex, transparent: true, opacity: 0.42, depthWrite: false })
     );
-    leftCorner.rotation.z = -Math.PI / 2;
-    leftCorner.position.set(-865, 220, -355);
+    leftCorner.position.set(-860, 220, -355);
     this.envGroup.add(leftCorner);
   }
 
@@ -457,32 +462,32 @@ export class ShowcaseStage {
     this.rimLight.position.set(240, 220, -240);
     this.scene.add(this.rimLight);
 
-    // Low-LUX Phosphorescent Nightlight Point Light (active when phosphorGlow is enabled)
-    this.phosphorLight = new THREE.PointLight(0xe8a948, 0, 280, 1.6);
-    this.phosphorLight.position.set(0, 38, 16);
+    // Low-LUX Phosphorescent Nightlight Point Light (calibrated with scene mm decay=1)
+    this.phosphorLight = new THREE.PointLight(0xe8a948, 0, 260, 1);
+    this.phosphorLight.position.set(0, 44, 24);
     this.scene.add(this.phosphorLight);
 
-    // Motivated Practical Table Lamp Rig at (-440, Z=-55) — 2750K Warm Tungsten (decay: 2)
+    // Motivated Practical Table Lamp Rig at (-440, Z=-55) — 2750K Warm Tungsten (linear mm falloff, decay=1)
     // 1. Upward SpotLight casting a scalloped warm cone onto the limewash wall behind the lamp
-    this.lampUpSpot = new THREE.SpotLight(0xffa952, 0, 1300, Math.PI * 0.44, 0.90, 2);
+    this.lampUpSpot = new THREE.SpotLight(0xffa952, 0, 1300, Math.PI * 0.44, 0.90, 1);
     this.lampUpSpot.position.set(-440, 255, -55);
     this.lampUpSpot.target.position.set(-420, 560, -340);
     this.scene.add(this.lampUpSpot);
     this.scene.add(this.lampUpSpot.target);
 
     // 2. Downward SpotLight washing warm tungsten pool across the oak desk & lamp walnut base
-    this.lampDownSpot = new THREE.SpotLight(0xffb464, 0, 1100, Math.PI * 0.48, 0.86, 2);
+    this.lampDownSpot = new THREE.SpotLight(0xffb464, 0, 1100, Math.PI * 0.48, 0.86, 1);
     this.lampDownSpot.position.set(-440, 225, -55);
     this.lampDownSpot.target.position.set(-280, 0, -25);
     this.scene.add(this.lampDownSpot);
     this.scene.add(this.lampDownSpot.target);
 
     // 3. Soft lateral practical fill grazing the left edge of the Bio Mesh, staghorn fern & stoneware tray
-    this.nordicLampLight = new THREE.PointLight(0xffad5a, 0, 1400, 2);
+    this.nordicLampLight = new THREE.PointLight(0xffad5a, 0, 1400, 1);
     this.nordicLampLight.position.set(-345, 225, -25);
     this.scene.add(this.nordicLampLight);
 
-    // 4. Subtle additive optical bloom halo sprite centered inside the linen shade (zero-cost Bloom feel!)
+    // 4. Subtle additive radial glow sprite centered inside the linen shade
     const haloMat = new THREE.SpriteMaterial({
       map: getLampHaloTexture(),
       color: new THREE.Color('#FFBA6E'),
@@ -623,10 +628,18 @@ export class ShowcaseStage {
   }
 
   setPaused(paused) {
-    this.paused = !!paused;
-    if (!this.paused) {
+    const next = !!paused;
+    if (this.paused === next) return;
+    this.paused = next;
+    if (this.paused) {
+      if (this._rafId) {
+        cancelAnimationFrame(this._rafId);
+        this._rafId = null;
+      }
+    } else if (!this.disposed) {
       this.resize();
       this._clock.getDelta();
+      this._startLoop();
     }
   }
 
@@ -748,6 +761,7 @@ export class ShowcaseStage {
       this.cb.onLoadProgress?.({ active: false, pct: 100 });
       this.cb.onModelStats?.(stats);
     } catch (err) {
+      if (token !== this._loadToken) return;
       console.error('[ShowcaseStage] Model load error:', err);
       this.cb.onLoadProgress?.({ active: false, pct: 0, error: err.message });
     }
@@ -806,12 +820,14 @@ export class ShowcaseStage {
     this.state.plantId = plantId;
     const token = ++this._plantToken;
 
-    if (this.plantGroup) {
-      this.scene.remove(this.plantGroup);
-      disposeObject3D(this.plantGroup);
-      this.plantGroup = null;
+    if (!plantId || plantId === 'none') {
+      if (this.plantGroup) {
+        this.scene.remove(this.plantGroup);
+        disposeObject3D(this.plantGroup);
+        this.plantGroup = null;
+      }
+      return;
     }
-    if (!plantId || plantId === 'none') return;
 
     const mountY = this.substrateSizeMm.y * 0.61;
     const frontZ = Math.min(this.substrateSizeMm.z * 0.46, 62);
@@ -858,7 +874,7 @@ export class ShowcaseStage {
               c.material.userData.dryColor = c.material.color.clone();
               c.material.userData.wetColor = new THREE.Color('#4F8538');
             } else if (/Frond|Shield|TurtleLeaf|Tillandsia|Leaf/i.test(mName)) {
-              // Subtle botanical translucency/subsurface lift so foliage never crushes to dead black in evening light!
+              // Subtle dark-green emissive lift so foliage remains readable in evening/night scenes
               c.material.userData.isBotanicalFoliage = true;
               c.material.emissive = new THREE.Color('#1D3216');
               c.material.emissiveIntensity = 0.06;
@@ -874,6 +890,11 @@ export class ShowcaseStage {
           }
         });
 
+        // Swap cleanly only after new GLB is ready (prevents flicker!)
+        if (this.plantGroup) {
+          this.scene.remove(this.plantGroup);
+          disposeObject3D(this.plantGroup);
+        }
         this.plantGroup = inst;
         this._syncClippingPlanes();
         this.scene.add(this.plantGroup);
@@ -885,7 +906,13 @@ export class ShowcaseStage {
     }
 
     if (token !== this._plantToken || this.disposed) return;
-    this.plantGroup = buildCompanionPlant(plantId, this.substrateSizeMm);
+    if (this.plantGroup) {
+      this.scene.remove(this.plantGroup);
+      disposeObject3D(this.plantGroup);
+    }
+    const { buildPhotorealisticPlant } = await import('./botanicalPlants.js');
+    if (token !== this._plantToken || this.disposed) return;
+    this.plantGroup = buildPhotorealisticPlant(plantId, this.substrateSizeMm);
     this._syncClippingPlanes();
     this.scene.add(this.plantGroup);
   }
@@ -894,7 +921,7 @@ export class ShowcaseStage {
     const cfg = SCENES_MANIFEST.find((s) => s.id === sceneId) || SCENES_MANIFEST[0];
     this.state.sceneId = cfg.id;
 
-    const deskMaps = getDeskPBRMaps(cfg);
+    const deskMaps = getDeskPBRMaps(cfg, this.isMobile);
     const wallMaps = getLimewashWallPBRMaps(cfg);
 
     this.deskMat.color.set('#FFFFFF');
@@ -1005,12 +1032,13 @@ export class ShowcaseStage {
     let lampFactor = 0.0; // 0 = off (daylight), 1 = full warm 2750K practical glow
 
     if (isMuseum) {
-      sunColor.set('#DAE6F4');
-      sunIntensity = 1.65;
-      hemiIntensity = 0.24;
-      envIntensity = 0.36;
-      exposure = 1.08;
-      lampFactor = 0.48;
+      // Crisp gallery spotlight with lifted ambient bounce so dark plinth never crushes to pure black
+      sunColor.set('#E6EEF8');
+      sunIntensity = 2.15;
+      hemiIntensity = 0.48;
+      envIntensity = 0.62;
+      exposure = 1.24;
+      lampFactor = 0.72;
     } else if (h >= 5.2 && h < 8.4) {
       // Soft rose-gold morning light
       const t = (h - 5.2) / 3.2;
@@ -1070,11 +1098,10 @@ export class ShowcaseStage {
     this.scene.environmentIntensity = envIntensity;
     if (this.renderer) this.renderer.toneMappingExposure = exposure;
 
-    // Drive Practical 2750K Lamp Rig (decay: 2 physically scaled intensities for millimeter units!)
-    const physScale = 165000; // Calibrated for 1 unit = 1 mm with decay=2
-    if (this.lampUpSpot) this.lampUpSpot.intensity = lampFactor * physScale * 1.45;
-    if (this.lampDownSpot) this.lampDownSpot.intensity = lampFactor * physScale * 1.15;
-    if (this.nordicLampLight) this.nordicLampLight.intensity = lampFactor * physScale * 0.72;
+    // Drive Practical 2750K Lamp Rig (calibrated for linear decay=1 in millimeter units)
+    if (this.lampUpSpot) this.lampUpSpot.intensity = lampFactor * 520;
+    if (this.lampDownSpot) this.lampDownSpot.intensity = lampFactor * 420;
+    if (this.nordicLampLight) this.nordicLampLight.intensity = lampFactor * 260;
     if (this.lampHaloSprite) {
       this.lampHaloSprite.material.opacity = this.prefersReducedMotion ? lampFactor * 0.22 : lampFactor * 0.42;
     }
@@ -1135,15 +1162,20 @@ export class ShowcaseStage {
         if (c.isMesh && c.material) {
           const mats = Array.isArray(c.material) ? c.material : [c.material];
           mats.forEach((m) => {
-            // Leave internal Gyroid core unclipped on X cutaway up to 50% so visitors see the exposed core inside!
-            if (active && this.state.cutAxis === 'x' && c.parent?.userData?.zoneId === 'gyroid-core' && this.state.cutaway < 0.55) {
-              m.clippingPlanes = [];
-            } else {
-              m.clippingPlanes = this._activeClipPlanes;
+            if (m.userData && m.userData.origSide === undefined) {
+              m.userData.origSide = m.side;
             }
+            const wantPlanes =
+              active && this.state.cutAxis === 'x' && c.parent?.userData?.zoneId === 'gyroid-core' && this.state.cutaway < 0.55
+                ? []
+                : this._activeClipPlanes;
+            const prevActive = Boolean(m.clippingPlanes && m.clippingPlanes.length > 0);
+            const nextActive = wantPlanes.length > 0;
+            const nextSide = active ? THREE.DoubleSide : (m.userData?.origSide ?? THREE.FrontSide);
+            m.clippingPlanes = wantPlanes;
             m.clipShadows = true;
-            m.side = active ? THREE.DoubleSide : (m.userData?.origSide ?? THREE.FrontSide);
-            m.needsUpdate = true;
+            m.side = nextSide;
+            if (prevActive !== nextActive) m.needsUpdate = true;
           });
         }
       });
@@ -1276,26 +1308,31 @@ export class ShowcaseStage {
   }
 
   _startLoop() {
+    if (this._rafId || this.paused || this.disposed) return;
     const tick = () => {
-      if (this.disposed) return;
+      this._rafId = null;
+      if (this.disposed || this.paused || !this.renderer) return;
       this._rafId = requestAnimationFrame(tick);
-      if (this.paused || !this.renderer) return;
 
       const dt = Math.min(0.05, this._clock.getDelta());
       const elapsed = this._clock.elapsedTime;
 
-      // 1. 45s Idle Attract Mode check
+      // 1. 45s Idle Attract Mode check (time-of-day throttled to ~6Hz to avoid canvas rebuild churn!)
       const idleSec = (performance.now() - this._lastInteractionTime) / 1000;
       if (this.state.attractEnabled && !this.prefersReducedMotion && idleSec > 45) {
         if (!this.state.attractActive) {
           this.state.attractActive = true;
           this.cb.onAttractChange?.(true);
         }
-        // Slow graceful camera orbit + circadian time drift
+        // Slow graceful camera orbit + throttled circadian time drift
         const offset = this.camera.position.clone().sub(this.controls.target);
         offset.applyAxisAngle(new THREE.Vector3(0, 1, 0), dt * 0.14);
         this.camera.position.copy(this.controls.target).add(offset);
-        this.setTimeOfDay((this.state.timeHours + dt * 0.35) % 24);
+        this.state.timeHours = (this.state.timeHours + dt * 0.35) % 24;
+        if (elapsed - this._lastAttractTimeSync > 0.16) {
+          this._lastAttractTimeSync = elapsed;
+          this.setTimeOfDay(this.state.timeHours);
+        }
       }
 
       // 2. Smooth Exploded View interpolation (works on procedural AND multi-slice real .3mf!)
@@ -1331,11 +1368,18 @@ export class ShowcaseStage {
         }
       }
 
+      // Tie hero contact AO opacity smoothly to tray elevation during Exploded View
+      if (this._heroContactInner && this._heroContactOuter) {
+        const aoFade = Math.max(0.18, 1 - this._currentExplode * 0.78);
+        this._heroContactInner.material.opacity = 0.82 * aoFade;
+        this._heroContactOuter.material.opacity = 0.34 * aoFade;
+      }
+
       // 3. Phosphorescent Nightlight Glow Accent (gentle natural breathing / low-LUX warm amber-aqua)
       const wantGlow = this.state.phosphorGlow;
       const pulse = 0.75 + 0.25 * Math.sin(elapsed * 1.25);
-      const glowTarget = wantGlow ? 1.15 * pulse : 0;
-      this.phosphorLight.intensity += ( (wantGlow ? 2.4 * pulse : 0) - this.phosphorLight.intensity ) * Math.min(1, dt * 5);
+      const glowTarget = wantGlow ? 1.25 * pulse : 0;
+      this.phosphorLight.intensity += ( (wantGlow ? 95 * pulse : 0) - this.phosphorLight.intensity ) * Math.min(1, dt * 5);
 
       const updateGlowRings = (grp) => {
         if (!grp) return;
@@ -1437,11 +1481,23 @@ export class ShowcaseStage {
 
   dispose() {
     this.disposed = true;
-    if (this._rafId) cancelAnimationFrame(this._rafId);
+    if (this._rafId) {
+      cancelAnimationFrame(this._rafId);
+      this._rafId = null;
+    }
     this._resizeObserver?.disconnect();
+    if (this._onWindowResize) window.removeEventListener('resize', this._onWindowResize);
+    if (this._onContextLost) this.canvas?.removeEventListener('webglcontextlost', this._onContextLost);
+    if (this._onContextRestored) this.canvas?.removeEventListener('webglcontextrestored', this._onContextRestored);
+    this.controls?.dispose();
+    this._iblRenderTarget?.dispose();
+    this._skyCanvas?.texture?.dispose();
     disposeObject3D(this.substrateGroup);
     disposeObject3D(this.plantGroup);
     disposeObject3D(this.scalePropGroup);
+    disposeObject3D(this.envGroup);
+    disposeObject3D(this.waterGroup);
+    disposeObject3D(this.airflowGroup);
     this.renderer?.dispose();
   }
 }

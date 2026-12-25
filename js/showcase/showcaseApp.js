@@ -191,6 +191,8 @@ export function initShowcaseApp(studioBridge) {
 
   // Validate IDs against manifest
   if (!PLANTS_MANIFEST.some((p) => p.id === appState.plantId)) appState.plantId = 'platycerium';
+  if (!LIGHT_OPTIONS.some((l) => l.id === appState.lightId)) appState.lightId = 'bright';
+  if (!WATER_HABIT_OPTIONS.some((w) => w.id === appState.waterId)) appState.waterId = 'weekly';
   if (!SCENES_MANIFEST.some((s) => s.id === appState.sceneId)) appState.sceneId = 'oak';
   if (!MODELS_MANIFEST.some((m) => m.id === appState.modelId)) appState.modelId = 'multi-ed';
   if (!BIOMIMETIC_TEXTURES.some((t) => t.id === appState.textureId)) appState.textureId = 'camphor';
@@ -218,6 +220,8 @@ export function initShowcaseApp(studioBridge) {
       const u = new URL(window.location.href);
       u.searchParams.delete('mode');
       u.searchParams.set('plant', appState.plantId);
+      u.searchParams.set('light', appState.lightId);
+      u.searchParams.set('water', appState.waterId);
       u.searchParams.set('model', appState.modelId === 'custom-drop' ? 'cholla-scan' : appState.modelId);
       u.searchParams.set('tex', appState.textureId);
       u.searchParams.set('scene', appState.sceneId);
@@ -226,7 +230,7 @@ export function initShowcaseApp(studioBridge) {
     } catch { /* file:// fallback safe */ }
   }
 
-  // Instantiate Three.js Stage
+  // Instantiate Three.js Stage with URL-resolved initialState (prevents double initial model load!)
   let latestModelStats = null;
   const stage = new ShowcaseStage(canvas, {
     onModelStats: (stats) => {
@@ -273,16 +277,13 @@ export function initShowcaseApp(studioBridge) {
       const fb = document.getElementById('bm-webgl-fallback');
       if (fb) fb.classList.toggle('hidden', !err);
     },
+  }, {
+    modelId: appState.modelId,
+    plantId: appState.plantId,
+    textureId: appState.textureId,
+    sceneId: appState.sceneId,
+    timeHours: appState.timeHours,
   });
-
-  // Sync stage with initial URL params
-  stage.setSceneEnvironment(appState.sceneId, false);
-  stage.setTimeOfDay(appState.timeHours);
-  stage.setBiomimeticTexture(appState.textureId);
-  stage.setPlant(appState.plantId);
-  if (appState.modelId !== 'multi-ed') {
-    stage.setModel(appState.modelId);
-  }
 
   // Floating Picture-in-Picture (PiP) 3D Stage Dock when user scrolls past Hero into Scrollytelling Chapters!
   let heroInViewport = true;
@@ -525,7 +526,7 @@ export function initShowcaseApp(studioBridge) {
             ${m.lazyHeavy ? '<span class="bm-lazy-chip">ASYNC LAZY</span>' : ''}
           </div>
           <strong>${L(m.name)}</strong>
-          <small>${m.specs}</small>
+          <small>${curLangKey() === 'en' ? (m.specsEn || m.specs) : m.specs}</small>
         </button>`
       ).join('');
     }
@@ -1148,7 +1149,9 @@ export function initShowcaseApp(studioBridge) {
     });
     cutAxisBtn?.addEventListener('click', () => {
       const nextAxis = stage.state.cutAxis === 'y' ? 'x' : 'y';
-      cutAxisBtn.textContent = nextAxis === 'y' ? 'Y 垂直' : 'X 縱剖';
+      cutAxisBtn.textContent = curLangKey() === 'en'
+        ? (nextAxis === 'y' ? 'Y Vert' : 'X Slice')
+        : (nextAxis === 'y' ? 'Y 垂直' : 'X 縱剖');
       if (Number(cutSlider?.value || 0) === 0 && cutSlider) cutSlider.value = '48';
       stage.setCutaway(Number(cutSlider?.value || 48) / 100, nextAxis);
       soundEngine.playUiTick(410);
