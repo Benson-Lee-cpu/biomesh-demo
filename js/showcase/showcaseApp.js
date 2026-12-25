@@ -284,16 +284,46 @@ export function initShowcaseApp(studioBridge) {
     stage.setModel(appState.modelId);
   }
 
-  // Pause 3D render loop when user scrolls completely past the hero stage (saves GPU battery for 60fps scrolling!)
+  // Floating Picture-in-Picture (PiP) 3D Stage Dock when user scrolls past Hero into Scrollytelling Chapters!
   let heroInViewport = true;
+  let pipDismissed = false;
   const heroSection = document.getElementById('bm-hero-stage');
+  const stageViewportEl = document.getElementById('bm-stage-viewport');
+  const pipRestorePill = document.getElementById('bm-pip-restore-pill');
+
+  function syncPipState() {
+    if (!stageViewportEl) return;
+    const wantPip = appState.mode === 'showcase' && !heroInViewport;
+    stageViewportEl.classList.toggle('is-pip', wantPip);
+    stageViewportEl.classList.toggle('pip-dismissed', wantPip && pipDismissed);
+    if (pipRestorePill) {
+      pipRestorePill.classList.toggle('hidden', !(wantPip && pipDismissed));
+    }
+    // Keep 3D live in PiP unless user explicitly dismissed it or switched to Studio!
+    stage.setPaused(appState.mode !== 'showcase' || (wantPip && pipDismissed));
+    requestAnimationFrame(() => stage.resize());
+  }
+
+  document.getElementById('bm-pip-return')?.addEventListener('click', () => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+  document.getElementById('bm-pip-hide')?.addEventListener('click', () => {
+    pipDismissed = true;
+    syncPipState();
+  });
+  pipRestorePill?.addEventListener('click', () => {
+    pipDismissed = false;
+    syncPipState();
+  });
+
   if (heroSection && 'IntersectionObserver' in window) {
     const io = new IntersectionObserver(
       (entries) => {
         heroInViewport = entries[0]?.isIntersecting ?? true;
-        stage.setPaused(appState.mode !== 'showcase' || !heroInViewport);
+        if (heroInViewport) pipDismissed = false;
+        syncPipState();
       },
-      { threshold: 0.03 }
+      { threshold: 0.08 }
     );
     io.observe(heroSection);
   }
@@ -308,13 +338,13 @@ export function initShowcaseApp(studioBridge) {
     document.getElementById('bm-nav-jumps')?.classList.toggle('hidden', appState.mode !== 'showcase');
 
     if (appState.mode === 'studio') {
-      stage.setPaused(true);
+      syncPipState();
       requestAnimationFrame(() => {
         forceViewerResize();
         window.dispatchEvent(new Event('resize'));
       });
     } else {
-      stage.setPaused(!heroInViewport);
+      syncPipState();
       requestAnimationFrame(() => stage.resize());
     }
     soundEngine.playUiTick(appState.mode === 'studio' ? 480 : 390);

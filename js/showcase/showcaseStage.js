@@ -141,15 +141,15 @@ export class ShowcaseStage {
     this.scene.background = new THREE.Color('#232522');
     this.scene.fog = new THREE.FogExp2('#232522', 0.00055);
 
-    this.camera = new THREE.PerspectiveCamera(36, 16 / 10, 4, 3500);
-    this.camera.position.set(275, 255, 435);
+    this.camera = new THREE.PerspectiveCamera(38, 16 / 10, 4, 4200);
+    this.camera.position.set(215, 248, 565);
 
     this.controls = new OrbitControls(this.camera, this.canvas);
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.065;
-    this.controls.target.set(0, 155, 0);
-    this.controls.minDistance = 140;
-    this.controls.maxDistance = 950;
+    this.controls.target.set(0, 155, -20);
+    this.controls.minDistance = 150;
+    this.controls.maxDistance = 960;
     this.controls.maxPolarAngle = Math.PI * 0.492; // Prevent camera clipping below tabletop!
     this.controls.minPolarAngle = 0.14;
 
@@ -179,8 +179,10 @@ export class ShowcaseStage {
 
   _buildEnvironment() {
     this.envGroup = new THREE.Group();
+    this.nordicRoomGroup = null;
+    this.nordicMats = {};
 
-    // Tabletop surface (y = 0)
+    // Fallback tabletop surface (hidden automatically once nordic_room.glb loads!)
     const deskGeo = new THREE.CylinderGeometry(580, 580, 22, 64);
     this.deskMat = new THREE.MeshStandardMaterial({
       color: new THREE.Color('#C9AD88'),
@@ -192,7 +194,7 @@ export class ShowcaseStage {
     this.deskMesh.receiveShadow = true;
     this.envGroup.add(this.deskMesh);
 
-    // Architectural curved backdrop wall to catch dramatic circadian Cholla pore shadows!
+    // Fallback wall (hidden once nordic_room.glb loads)
     const wallGeo = new THREE.CylinderGeometry(560, 560, 740, 48, 1, true, Math.PI * 0.62, Math.PI * 0.76);
     this.wallMat = new THREE.MeshStandardMaterial({
       color: new THREE.Color('#EAE6DF'),
@@ -204,6 +206,30 @@ export class ShowcaseStage {
     this.wallMesh.position.set(0, 340, 30);
     this.wallMesh.receiveShadow = true;
     this.envGroup.add(this.wallMesh);
+
+    // Load Blender 4.4 Scandinavian Residential Interior (`nordic_room.glb`, 163 KB)
+    _plantGltfLoader.load(
+      resolvePublicUrl('models/environments/nordic_room.glb'),
+      (gltf) => {
+        if (this.disposed) return;
+        this.nordicRoomGroup = gltf.scene;
+        this.nordicRoomGroup.traverse((c) => {
+          if (!c.isMesh) return;
+          c.castShadow = !/NordicBackWall|NordicLeftWall|NordicFloor|WindowSkyPane/i.test(c.name);
+          c.receiveShadow = true;
+          if (c.material && c.material.name) {
+            this.nordicMats[c.material.name] = c.material;
+          }
+        });
+        this.deskMesh.visible = false;
+        this.wallMesh.visible = false;
+        this.envGroup.add(this.nordicRoomGroup);
+        this.setSceneEnvironment(this.state.sceneId, false);
+        this.setTimeOfDay(this.state.timeHours);
+      },
+      undefined,
+      (err) => console.warn('[ShowcaseStage] Nordic room GLB fallback active:', err)
+    );
 
     // Standalone drainage tray used when real scanned .3mf models (which don't include a tray) are active
     this.standaloneTrayGroup = new THREE.Group();
@@ -264,6 +290,11 @@ export class ShowcaseStage {
     this.phosphorLight = new THREE.PointLight(0xe8a948, 0, 280, 1.6);
     this.phosphorLight.position.set(0, 38, 16);
     this.scene.add(this.phosphorLight);
+
+    // Cozy 2700K Scandinavian Linen Table Lamp Point Light (activates softly during sunset & night!)
+    this.nordicLampLight = new THREE.PointLight(0xffcb88, 0.55, 1650, 1.15);
+    this.nordicLampLight.position.set(-415, 238, -145);
+    this.scene.add(this.nordicLampLight);
   }
 
   _buildWaterSimulation() {
@@ -654,8 +685,9 @@ export class ShowcaseStage {
     const cfg = SCENES_MANIFEST.find((s) => s.id === sceneId) || SCENES_MANIFEST[0];
     this.state.sceneId = cfg.id;
 
+    const deskTex = getDeskSurfaceTexture(cfg);
     this.deskMat.color.set('#FFFFFF');
-    this.deskMat.map = getDeskSurfaceTexture(cfg);
+    this.deskMat.map = deskTex;
     this.deskMat.roughness = cfg.deskRoughness;
     this.deskMat.needsUpdate = true;
 
@@ -663,6 +695,31 @@ export class ShowcaseStage {
     this.scene.background.set(cfg.bgHex);
     if (this.scene.fog) this.scene.fog.color.set(cfg.bgHex);
     this.hemiLight.color.set(cfg.ambientTint);
+
+    // Sync Blender Scandinavian Interior Room materials dynamically per scene preset!
+    if (this.nordicMats && Object.keys(this.nordicMats).length > 0) {
+      const mDesk = this.nordicMats.NordicDeskTop;
+      if (mDesk) {
+        mDesk.color.set('#FFFFFF');
+        mDesk.map = deskTex;
+        mDesk.roughness = cfg.deskRoughness;
+        mDesk.needsUpdate = true;
+      }
+      const mWall = this.nordicMats.NordicPlasterWall;
+      if (mWall) {
+        mWall.color.set(cfg.wallColor);
+        mWall.roughness = cfg.id === 'concrete' ? 0.86 : 0.93;
+      }
+      const mOak = this.nordicMats.NordicOakWood;
+      if (mOak) {
+        const oakPalette = { oak: '#B8946B', concrete: '#8E8880', walnut: '#543A28', museum: '#252827' };
+        mOak.color.set(oakPalette[cfg.id] || '#B8946B');
+      }
+      const mCurtain = this.nordicMats.NordicLinenCurtain;
+      if (mCurtain) {
+        mCurtain.color.set(cfg.id === 'museum' ? '#2B2E2D' : cfg.id === 'walnut' ? '#D6CFC4' : '#F0ECE4');
+      }
+    }
 
     if (syncDefaultTime) {
       this.setTimeOfDay(cfg.defaultTime);
@@ -710,19 +767,48 @@ export class ShowcaseStage {
     } else if (h > 15.5 && h <= 19.3) {
       // Dramatic low-angle sunset shadow theater!
       const t = (h - 15.5) / 3.8;
-      sunColor.lerpColors(new THREE.Color('#FFE4B8'), new THREE.Color('#FF7A38'), t);
-      sunIntensity = 2.25 * (1 - t * 0.48);
-      hemiIntensity = 0.55 * (1 - t * 0.45);
+      sunColor.lerpColors(new THREE.Color('#FFE4B8'), new THREE.Color('#FF8A48'), t);
+      sunIntensity = 2.35 * (1 - t * 0.38);
+      hemiIntensity = 0.62 * (1 - t * 0.32);
     } else {
       // Deep quiet night / museum moonlight
-      sunColor.set(this.state.sceneId === 'museum' ? '#D6E4F0' : '#5875A8');
-      sunIntensity = this.state.sceneId === 'museum' ? 1.45 : 0.58;
-      hemiIntensity = 0.22;
+      sunColor.set(this.state.sceneId === 'museum' ? '#D6E4F0' : '#6A88B8');
+      sunIntensity = this.state.sceneId === 'museum' ? 1.45 : 0.68;
+      hemiIntensity = 0.34;
     }
 
     this.sunLight.color.copy(sunColor);
     this.sunLight.intensity = sunIntensity;
     this.hemiLight.intensity = hemiIntensity;
+
+    // Drive Scandinavian Window Daylight Glow & Cozy Evening Table Lamp (2700K)!
+    const isEveningOrNight = h >= 17.0 || h <= 6.2 || this.state.sceneId === 'museum';
+    if (this.nordicLampLight) {
+      this.nordicLampLight.intensity = isEveningOrNight ? (this.state.sceneId === 'museum' ? 1.35 : 3.2) : 0.55;
+    }
+    if (this.nordicMats?.NordicLampShade) {
+      this.nordicMats.NordicLampShade.emissive.set('#FFBE6B');
+      this.nordicMats.NordicLampShade.emissiveIntensity = isEveningOrNight ? 1.35 : 0.12;
+    }
+    if (this.nordicMats?.NordicWindowSky) {
+      const skyCol = new THREE.Color('#FFFBF2');
+      let skyStr = 1.25;
+      if (this.state.sceneId === 'museum') {
+        skyCol.set('#1E2634');
+        skyStr = 0.22;
+      } else if (h >= 5.2 && h < 8.5) {
+        skyCol.set('#FFD7A8');
+        skyStr = 1.05;
+      } else if (h > 15.8 && h <= 19.3) {
+        skyCol.set('#FFB06E');
+        skyStr = 0.95;
+      } else if (h > 19.3 || h < 5.2) {
+        skyCol.set('#22304D');
+        skyStr = 0.35;
+      }
+      this.nordicMats.NordicWindowSky.emissive.copy(skyCol);
+      this.nordicMats.NordicWindowSky.emissiveIntensity = skyStr;
+    }
   }
 
   setPhosphorGlow(enabled) {

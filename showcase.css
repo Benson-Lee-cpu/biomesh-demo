@@ -29,8 +29,8 @@ html:has(body[data-app-mode="showcase"]),
 body[data-app-mode="showcase"] {
   height: auto !important;
   min-height: 100%;
-  overflow-x: hidden !important;
-  overflow-y: auto !important;
+  overflow-x: clip !important;
+  overflow-y: visible !important;
   background: var(--bm-bg) !important;
   color: var(--bm-text) !important;
   font-family: var(--bm-font);
@@ -257,14 +257,120 @@ body[data-app-mode="studio"] #bm-poster-modal {
   border-left: none;
 }
 
-.bm-stage-viewport {
+.bm-stage-slot {
   position: relative;
-  min-height: 640px;
-  height: calc(100vh - var(--bm-nav-h));
+  min-width: 0;
+}
+
+.bm-stage-viewport {
   position: sticky;
   top: var(--bm-nav-h);
+  min-height: 640px;
+  height: calc(100vh - var(--bm-nav-h));
   overflow: hidden;
   background: #171A18;
+  transition: box-shadow 0.25s ease, border-radius 0.25s ease;
+}
+
+/* Floating Picture-in-Picture (PiP) 3D Stage when scrolled down into Narrative Chapters! */
+.bm-pip-bar {
+  display: none;
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 35;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 10px;
+  background: linear-gradient(180deg, rgba(20, 23, 22, 0.88), rgba(20, 23, 22, 0.2));
+  border-bottom: 1px solid rgba(212, 175, 55, 0.22);
+}
+
+.bm-pip-title {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--bm-gold);
+  letter-spacing: 0.04em;
+}
+
+.bm-pip-actions {
+  display: flex;
+  gap: 5px;
+}
+
+.bm-pip-btn {
+  border: 1px solid var(--bm-border);
+  background: rgba(26, 29, 27, 0.84);
+  color: var(--bm-text);
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.bm-pip-btn:hover {
+  border-color: var(--bm-gold);
+  color: var(--bm-gold);
+}
+
+.bm-stage-viewport.is-pip {
+  position: fixed !important;
+  top: auto !important;
+  left: auto !important;
+  right: 22px !important;
+  bottom: 22px !important;
+  width: 348px !important;
+  height: 262px !important;
+  min-height: 0 !important;
+  z-index: 950 !important;
+  border-radius: 18px;
+  border: 1px solid var(--bm-border-gold);
+  box-shadow: 0 20px 52px rgba(0, 0, 0, 0.62);
+}
+
+.bm-stage-viewport.is-pip .bm-pip-bar {
+  display: flex;
+}
+
+.bm-stage-viewport.is-pip .bm-stage-header-overlay,
+.bm-stage-viewport.is-pip .bm-stage-top-right,
+.bm-stage-viewport.is-pip .bm-stage-dock,
+.bm-stage-viewport.is-pip .bm-model-hud,
+.bm-stage-viewport.is-pip .bm-mobile-touch-guard,
+.bm-stage-viewport.is-pip .bm-attract-pill,
+.bm-stage-viewport.is-pip .bm-hotspots-layer,
+.bm-stage-viewport.is-pip .bm-macro-loupe {
+  display: none !important;
+}
+
+.bm-stage-viewport.is-pip.pip-dismissed {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(16px) scale(0.95);
+}
+
+.bm-pip-restore-pill {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  z-index: 960;
+  padding: 9px 15px;
+  border-radius: 999px;
+  border: 1px solid var(--bm-gold);
+  background: rgba(24, 27, 25, 0.92);
+  backdrop-filter: blur(12px);
+  color: var(--bm-gold);
+  font-family: var(--bm-font);
+  font-size: 12px;
+  font-weight: 700;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+  cursor: pointer;
+}
+
+.bm-pip-restore-pill:hover {
+  background: rgba(212, 175, 55, 0.2);
 }
 
 .bm-stage-viewport.drag-over::after {
@@ -1639,11 +1745,27 @@ body[data-app-mode="studio"] #bm-poster-modal {
   #bm-hero-stage {
     grid-template-columns: 1fr;
   }
+  /* Keep the 3D stage pinned at the top while scrolling through Step 1 -> 2 -> 3 -> Models! */
+  .bm-stage-slot {
+    position: sticky;
+    top: var(--bm-nav-h);
+    z-index: 30;
+    height: 44vh;
+    min-height: 310px;
+  }
   .bm-stage-viewport {
     position: relative;
     top: 0;
-    height: 68vh;
-    min-height: 500px;
+    height: 100%;
+    min-height: 310px;
+    border-bottom: 1px solid var(--bm-border-gold);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.42);
+  }
+  .bm-stage-viewport.is-pip {
+    width: 196px !important;
+    height: 156px !important;
+    right: 12px !important;
+    bottom: 14px !important;
   }
   .bm-config-sidebar {
     max-height: none;
@@ -1705,35 +1827,50 @@ body[data-app-mode="studio"] #bm-poster-modal {
     padding: 6px 10px;
   }
   .bm-stage-header-overlay {
-    top: 46px;
-    left: 12px;
-    right: 12px;
-    max-width: none;
+    display: none;
   }
-  .bm-stage-header-overlay h1 {
-    font-size: 17.5px;
-  }
-  .bm-stage-header-overlay p,
   .bm-model-hud,
   #bm-panel-collapse,
   #bm-loupe-btn {
     display: none;
   }
   .bm-stage-top-right {
-    top: 98px;
-    left: 12px;
-    right: 12px;
-    justify-content: flex-start;
-  }
-  .bm-stage-viewport {
-    height: 66vh;
-    min-height: 490px;
-  }
-  .bm-stage-dock {
+    top: 44px;
     left: 10px;
     right: 10px;
-    bottom: 10px;
-    padding: 9px 11px;
+    justify-content: flex-start;
+    gap: 5px;
+  }
+  .bm-stage-top-right .bm-tool-chip {
+    padding: 4px 8px;
+    font-size: 10.5px;
+  }
+  .bm-stage-slot {
+    height: 44vh;
+    min-height: 300px;
+  }
+  .bm-stage-viewport {
+    height: 100%;
+    min-height: 300px;
+  }
+  .bm-stage-dock {
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    padding: 6px 8px;
+    gap: 5px;
+  }
+  .bm-stage-dock .bm-arch-sliders,
+  .bm-stage-dock .bm-phosphor-row,
+  .bm-stage-dock .bm-time-presets {
+    display: none;
+  }
+  .bm-sim-actions {
+    gap: 6px;
+  }
+  .bm-sim-btn {
+    padding: 6px 8px;
+    font-size: 11px;
   }
   .bm-plants-grid,
   .bm-scenes-grid,

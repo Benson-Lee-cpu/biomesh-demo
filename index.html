@@ -80,8 +80,17 @@
   <!-- ─── Mode 1: Bio Mesh Exhibition Showcase ─────────────────────── -->
   <div id="showcase-app">
     <section id="bm-hero-stage">
-      <!-- Left: Immersive 3D Tabletop Micro-Ecology Stage -->
+      <!-- Left: Immersive 3D Tabletop Micro-Ecology Stage (Sticky + Floating PiP Dock on Scroll) -->
+      <div id="bm-stage-slot" class="bm-stage-slot">
       <div id="bm-stage-viewport" class="bm-stage-viewport">
+        <!-- Floating PiP Mini-Header (visible only when scrolled past Hero into Chapters) -->
+        <div id="bm-pip-bar" class="bm-pip-bar">
+          <span class="bm-pip-title">✦ 3D 生態即時預覽</span>
+          <div class="bm-pip-actions">
+            <button type="button" id="bm-pip-return" class="bm-pip-btn" title="回到上方完整 3D 展台">⤢ 放大</button>
+            <button type="button" id="bm-pip-hide" class="bm-pip-btn" title="暫時隱藏浮動視窗">✕</button>
+          </div>
+        </div>
         <button type="button" id="bm-mobile-touch-guard" class="bm-mobile-touch-guard hidden"></button>
         <div id="bm-attract-pill" class="bm-attract-pill hidden" data-bm-copy="attractBadge">展場待機環繞中（點擊任意處接手互動）</div>
 
@@ -169,6 +178,7 @@
           </div>
         </div>
       </div>
+      </div>
 
       <!-- Right: 3-Step Plant-to-Substrate Configurator Panel -->
       <aside class="bm-config-sidebar" aria-label="Plant to Substrate Configurator">
@@ -251,6 +261,9 @@
     <footer class="bm-footer">
       <p>Bio Mesh × BumpMesh Rebuild · NSTC Biomimetic Epiphytic Substrate Research Exhibition · Licensed under <strong>AGPL-3.0-only</strong> (Upstream Displacement Engine by CNC Kitchen / Stefan Hermann)</p>
     </footer>
+
+    <!-- Floating Restore Pill when user temporarily dismisses the PiP 3D preview -->
+    <button type="button" id="bm-pip-restore-pill" class="bm-pip-restore-pill hidden">✦ 顯示 3D 生態預覽</button>
   </div>
 
   <!-- Take-Home Ecological Recipe Poster Modal -->
