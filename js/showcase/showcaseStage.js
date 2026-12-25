@@ -947,14 +947,15 @@ export class ShowcaseStage {
         this._wetness = Math.max(0, this._wetness - dt * dryRate);
       }
 
-      // Apply moisture darkening to Sphagnum Moss Pad & PLA-Wood Lower Buffer Zone
+      // Apply moisture darkening to Sphagnum Moss Pad, Hydrophilic PLA-Wood, & Orchid Velamen Roots!
       const applyWetness = (grp) => {
         if (!grp) return;
         grp.traverse((c) => {
           const ud = c.material?.userData;
-          if (ud && (ud.isSphagnumMoss || ud.isHydrophilicWood)) {
+          if (ud && (ud.isSphagnumMoss || ud.isHydrophilicWood || ud.isVelamenRoot)) {
             c.material.color.lerpColors(ud.dryColor, ud.wetColor, this._wetness);
-            c.material.roughness = (ud.isSphagnumMoss ? 0.94 : 0.86) - this._wetness * 0.28;
+            const baseR = ud.isSphagnumMoss ? 0.94 : ud.isVelamenRoot ? 0.84 : 0.86;
+            c.material.roughness = baseR - this._wetness * 0.34;
           }
         });
       };
