@@ -16,6 +16,7 @@
 
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import {
   MODELS_MANIFEST,
   SCENES_MANIFEST,
@@ -31,7 +32,17 @@ import {
   loadShowcaseModel,
   disposeObject3D,
   exportGroupToBinarySTLFile,
+  resolvePublicUrl,
 } from './showcaseModelLoader.js';
+
+const _plantGltfLoader = new GLTFLoader();
+const _plantGlbCache = new Map();
+const PLANT_GLB_MAP = {
+  platycerium: 'models/plants/platycerium.glb',
+  orchid: 'models/plants/orchid.glb',
+  tillandsia: 'models/plants/tillandsia.glb',
+  moss: 'models/plants/moss_turtles.glb',
+};
 
 export class ShowcaseStage {
   constructor(canvas, callbacks = {}) {
@@ -72,6 +83,7 @@ export class ShowcaseStage {
     this._currentExplode = 0;
     this._lastInteractionTime = performance.now();
     this._loadToken = 0;
+    this._plantToken = 0;
     this._customDroppedFile = null;
 
     // Clipping plane for Architectural Cutaway
@@ -559,14 +571,80 @@ export class ShowcaseStage {
     });
   }
 
-  setPlant(plantId) {
+  async setPlant(plantId) {
     this.state.plantId = plantId;
+    const token = ++this._plantToken;
+
     if (this.plantGroup) {
       this.scene.remove(this.plantGroup);
       disposeObject3D(this.plantGroup);
       this.plantGroup = null;
     }
     if (!plantId || plantId === 'none') return;
+
+    const mountY = this.substrateSizeMm.y * 0.61;
+    const frontZ = Math.min(this.substrateSizeMm.z * 0.46, 62);
+
+    const glbRel = PLANT_GLB_MAP[plantId];
+    if (glbRel) {
+      try {
+        let templateScene = _plantGlbCache.get(plantId);
+        if (!templateScene) {
+          const url = resolvePublicUrl(glbRel);
+          const gltf = await _plantGltfLoader.loadAsync(url);
+          templateScene = gltf.scene;
+          _plantGlbCache.set(plantId, templateScene);
+        }
+        if (token !== this._plantToken || this.disposed) return;
+
+        const inst = templateScene.clone(true);
+        inst.position.set(0, mountY, frontZ);
+
+        // Configure shadows, alpha-cutout precision, wind sway, and live watering color-shift!
+        let swayIdx = 0;
+        inst.traverse((c) => {
+          if (!c.isMesh) return;
+          c.castShadow = true;
+          c.receiveShadow = true;
+          if (c.material) {
+            c.material = c.material.clone();
+            const mName = c.material.name || '';
+            // Ensure alpha-cutout leaves/petals cast razor-sharp botanical shadows with zero depth-sorting artifacts!
+            if (c.material.alphaMap || c.material.transparent || /Frond|Shield|Blossom|TurtleLeaf/i.test(mName)) {
+              c.material.alphaTest = 0.42;
+              c.material.transparent = false;
+              c.material.side = THREE.DoubleSide;
+              c.material.depthWrite = true;
+            }
+            if (/SphagnumMoss/i.test(mName)) {
+              c.material.userData.isSphagnumMoss = true;
+              c.material.userData.dryColor = c.material.color.clone();
+              c.material.userData.wetColor = c.material.color.clone().multiplyScalar(0.52);
+            } else if (/VelamenRoot/i.test(mName)) {
+              c.material.userData.isVelamenRoot = true;
+              c.material.userData.dryColor = c.material.color.clone();
+              c.material.userData.wetColor = new THREE.Color('#4F8538');
+            }
+            c.material.needsUpdate = true;
+          }
+          if (/Frond_|PhalBlossom_|OrchidSpike|VineStem_|TurtleLeaf_|XeroMain/i.test(c.name)) {
+            c.userData.swayable = true;
+            c.userData.swayPhase = (swayIdx++) * 0.45;
+            c.userData.baseRotZ = c.rotation.z;
+            c.userData.baseRotX = c.rotation.x;
+          }
+        });
+
+        this.plantGroup = inst;
+        this._syncClippingPlanes();
+        this.scene.add(this.plantGroup);
+        return;
+      } catch (err) {
+        console.warn(`[ShowcaseStage] GLB plant load failed for ${plantId}, falling back to procedural:`, err);
+      }
+    }
+
+    if (token !== this._plantToken || this.disposed) return;
     this.plantGroup = buildCompanionPlant(plantId, this.substrateSizeMm);
     this._syncClippingPlanes();
     this.scene.add(this.plantGroup);
@@ -874,13 +952,15 @@ export class ShowcaseStage {
         this.plantGroup.position.y = mountY + this._currentExplode * 34;
         this.plantGroup.position.z = frontZ + this._currentExplode * 46;
 
-        // Gentle organic frond sway
+        // Gentle organic frond sway (preserving GLB part base rotations!)
         if (!this.prefersReducedMotion) {
-          this.plantGroup.children.forEach((ch) => {
+          this.plantGroup.traverse((ch) => {
             if (ch.userData?.swayable) {
-              const wind = this.state.ventilation ? 0.032 : 0.012;
-              ch.rotation.z = Math.sin(elapsed * 1.4 + (ch.userData.swayPhase || 0)) * wind;
-              ch.rotation.x = Math.cos(elapsed * 1.1 + (ch.userData.swayPhase || 0)) * wind * 0.6;
+              const wind = this.state.ventilation ? 0.024 : 0.009;
+              const baseZ = ch.userData.baseRotZ || 0;
+              const baseX = ch.userData.baseRotX || 0;
+              ch.rotation.z = baseZ + Math.sin(elapsed * 1.4 + (ch.userData.swayPhase || 0)) * wind;
+              ch.rotation.x = baseX + Math.cos(elapsed * 1.1 + (ch.userData.swayPhase || 0)) * wind * 0.6;
             }
           });
         }
