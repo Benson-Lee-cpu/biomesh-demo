@@ -12,6 +12,8 @@ import { buildPhotorealisticPlant } from './botanicalPlants.js';
 
 const _biomimeticMapCache = new Map();
 const _deskMapCache = new Map();
+const _wallMapCache = new Map();
+const _envMiscCache = new Map();
 
 // Deterministic 2D hash & value noise for seamless procedural heightmaps
 function hash2(ix, iy, period = 64) {
@@ -175,83 +177,589 @@ export function getBiomimeticTextureSet(textureId = 'camphor') {
 }
 
 /**
- * Generate procedural tabletop surface texture (Oak / Concrete / Walnut / Museum Plinth).
+ * Generate high-craft 1024×1024 PBR tabletop maps (Albedo + directional Roughness + Bump)
+ * for Oak / Concrete / Walnut / Museum Plinth so grazing window & lamp light pulls satin reflection.
  */
-export function getDeskSurfaceTexture(sceneConfig) {
+export function getDeskPBRMaps(sceneConfig) {
   const key = sceneConfig.id;
   if (_deskMapCache.has(key)) return _deskMapCache.get(key);
 
-  const W = 512;
-  const H = 512;
-  const c = document.createElement('canvas');
-  c.width = W;
-  c.height = H;
-  const ctx = c.getContext('2d');
+  const W = 1024;
+  const H = 1024;
+  const colCanvas = document.createElement('canvas');
+  colCanvas.width = W;
+  colCanvas.height = H;
+  const ctx = colCanvas.getContext('2d');
+
+  const roughCanvas = document.createElement('canvas');
+  roughCanvas.width = W;
+  roughCanvas.height = H;
+  const rCtx = roughCanvas.getContext('2d');
+
+  const bumpCanvas = document.createElement('canvas');
+  bumpCanvas.width = W;
+  bumpCanvas.height = H;
+  const bCtx = bumpCanvas.getContext('2d');
 
   ctx.fillStyle = sceneConfig.deskColor;
   ctx.fillRect(0, 0, W, H);
 
   if (key === 'oak' || key === 'walnut') {
-    // Architectural timber planks + fine grain lines
-    ctx.strokeStyle = sceneConfig.deskGrainColor;
-    for (let i = 0; i < 240; i++) {
-      const y = (i / 240) * H;
-      ctx.globalAlpha = 0.08 + (i % 7) * 0.02;
-      ctx.lineWidth = 1 + (i % 3) * 0.6;
+    // Base satin-matte wood roughness (~0.52) and neutral bump
+    rCtx.fillStyle = 'rgb(138,138,138)';
+    rCtx.fillRect(0, 0, W, H);
+    bCtx.fillStyle = 'rgb(132,132,132)';
+    bCtx.fillRect(0, 0, W, H);
+
+    // 4 subtle plank tonal bands
+    const plankH = H / 4;
+    const plankTints = key === 'oak'
+      ? ['rgba(255,244,225,0.06)', 'rgba(130,96,60,0.05)', 'rgba(255,248,236,0.04)', 'rgba(120,86,52,0.06)']
+      : ['rgba(90,62,40,0.08)', 'rgba(30,18,10,0.08)', 'rgba(110,78,50,0.06)', 'rgba(26,15,9,0.09)'];
+    for (let p = 0; p < 4; p++) {
+      ctx.fillStyle = plankTints[p];
+      ctx.fillRect(0, p * plankH, W, plankH);
+      const rTone = 122 + (p % 3) * 14;
+      rCtx.fillStyle = `rgb(${rTone},${rTone},${rTone})`;
+      rCtx.fillRect(0, p * plankH, W, plankH);
+    }
+
+    // Fine cathedral wood grain + open pore striations (roughness 0.38..0.68)
+    for (let i = 0; i < 420; i++) {
+      const y = (i / 420) * H;
+      const plankIdx = Math.floor(y / plankH);
+      const seed = plankIdx * 17.3 + i * 0.61;
+      const isDeepPore = i % 9 === 0;
+      ctx.strokeStyle = sceneConfig.deskGrainColor;
+      ctx.globalAlpha = isDeepPore ? 0.22 : (0.06 + (i % 7) * 0.018);
+      ctx.lineWidth = isDeepPore ? 1.8 : (0.8 + (i % 3) * 0.55);
+
+      const roughVal = isDeepPore ? 174 : (98 + (i % 5) * 13); // 0.38 .. 0.68
+      rCtx.strokeStyle = `rgb(${roughVal},${roughVal},${roughVal})`;
+      rCtx.globalAlpha = 0.55;
+      rCtx.lineWidth = ctx.lineWidth * 1.4;
+
+      const bumpVal = isDeepPore ? 88 : (120 + (i % 4) * 10);
+      bCtx.strokeStyle = `rgb(${bumpVal},${bumpVal},${bumpVal})`;
+      bCtx.globalAlpha = 0.45;
+      bCtx.lineWidth = ctx.lineWidth;
+
       ctx.beginPath();
-      for (let x = 0; x <= W; x += 16) {
-        const wy = y + Math.sin(x * 0.018 + i * 0.7) * 3.2;
-        if (x === 0) ctx.moveTo(x, wy);
-        else ctx.lineTo(x, wy);
+      rCtx.beginPath();
+      bCtx.beginPath();
+      for (let x = 0; x <= W; x += 24) {
+        const wave = Math.sin(x * 0.0085 + seed) * 7.5 + Math.sin(x * 0.024 + seed * 1.7) * 2.2;
+        const wy = y + wave;
+        if (x === 0) {
+          ctx.moveTo(x, wy);
+          rCtx.moveTo(x, wy);
+          bCtx.moveTo(x, wy);
+        } else {
+          ctx.lineTo(x, wy);
+          rCtx.lineTo(x, wy);
+          bCtx.lineTo(x, wy);
+        }
       }
       ctx.stroke();
+      rCtx.stroke();
+      bCtx.stroke();
     }
-    // Subtle plank join seams
-    ctx.globalAlpha = 0.18;
-    ctx.lineWidth = 1.2;
-    [128, 256, 384].forEach((py) => {
-      ctx.beginPath();
-      ctx.moveTo(0, py);
-      ctx.lineTo(W, py);
-      ctx.stroke();
+
+    // Subtle oak medullary rays / fine micro-pores
+    ctx.globalAlpha = 0.09;
+    bCtx.globalAlpha = 0.32;
+    for (let k = 0; k < 520; k++) {
+      const px = hash2(k, 11, 1021) * W;
+      const py = hash2(19, k, 1021) * H;
+      const len = 10 + hash2(k, k, 509) * 26;
+      ctx.fillStyle = sceneConfig.deskGrainColor;
+      ctx.fillRect(px, py, len, 1.1);
+      bCtx.fillStyle = 'rgb(76,76,76)';
+      bCtx.fillRect(px, py, len, 1.3);
+    }
+
+    // Crisp beveled plank join seams
+    ctx.globalAlpha = 0.24;
+    ctx.lineWidth = 1.6;
+    ctx.strokeStyle = sceneConfig.deskGrainColor;
+    bCtx.globalAlpha = 0.65;
+    bCtx.strokeStyle = 'rgb(52,52,52)';
+    bCtx.lineWidth = 2.0;
+    [256, 512, 768].forEach((py) => {
+      ctx.beginPath(); ctx.moveTo(0, py); ctx.lineTo(W, py); ctx.stroke();
+      bCtx.beginPath(); bCtx.moveTo(0, py); bCtx.lineTo(W, py); bCtx.stroke();
     });
   } else if (key === 'concrete') {
-    // Fair-faced architectural concrete clouding + formwork tie-holes
-    for (let i = 0; i < 900; i++) {
-      const x = (hash2(i, 3, 997) * W);
-      const y = (hash2(7, i, 997) * H);
-      const r = 4 + hash2(i, i, 997) * 22;
-      ctx.fillStyle = i % 2 === 0 ? '#8C9093' : '#6D7073';
-      ctx.globalAlpha = 0.035;
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI * 2);
-      ctx.fill();
+    rCtx.fillStyle = 'rgb(198,198,198)';
+    rCtx.fillRect(0, 0, W, H);
+    bCtx.fillStyle = 'rgb(130,130,130)';
+    bCtx.fillRect(0, 0, W, H);
+
+    for (let i = 0; i < 1200; i++) {
+      const x = hash2(i, 3, 997) * W;
+      const y = hash2(7, i, 997) * H;
+      const r = 8 + hash2(i, i, 997) * 44;
+      ctx.fillStyle = i % 2 === 0 ? '#94989B' : '#6D7073';
+      ctx.globalAlpha = 0.038;
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+
+      const rv = i % 2 === 0 ? 176 : 228;
+      rCtx.fillStyle = `rgba(${rv},${rv},${rv},0.16)`;
+      rCtx.beginPath(); rCtx.arc(x, y, r * 0.9, 0, Math.PI * 2); rCtx.fill();
+
+      const bv = i % 3 === 0 ? 104 : 148;
+      bCtx.fillStyle = `rgba(${bv},${bv},${bv},0.14)`;
+      bCtx.beginPath(); bCtx.arc(x, y, r * 0.5, 0, Math.PI * 2); bCtx.fill();
     }
-    ctx.globalAlpha = 0.22;
+    ctx.globalAlpha = 0.2;
     ctx.strokeStyle = '#5B5E61';
-    ctx.strokeRect(8, 8, W - 16, H - 16);
-    [[48, 48], [W - 48, 48], [48, H - 48], [W - 48, H - 48]].forEach(([cx, cy]) => {
-      ctx.fillStyle = '#55585B';
-      ctx.beginPath();
-      ctx.arc(cx, cy, 5, 0, Math.PI * 2);
-      ctx.fill();
-    });
+    ctx.lineWidth = 2;
+    ctx.strokeRect(12, 12, W - 24, H - 24);
   } else {
-    // Museum matte anodized plinth subtle radial sheen
-    const grad = ctx.createRadialGradient(W / 2, H / 2, 20, W / 2, H / 2, W * 0.65);
-    grad.addColorStop(0, '#2B2F2D');
-    grad.addColorStop(1, '#181A19');
+    // Museum matte anodized architectural stone plinth
+    rCtx.fillStyle = 'rgb(156,156,156)';
+    rCtx.fillRect(0, 0, W, H);
+    bCtx.fillStyle = 'rgb(128,128,128)';
+    bCtx.fillRect(0, 0, W, H);
+
+    const grad = ctx.createRadialGradient(W / 2, H / 2, 30, W / 2, H / 2, W * 0.65);
+    grad.addColorStop(0, '#2C302E');
+    grad.addColorStop(1, '#171918');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, W, H);
+    for (let i = 0; i < 650; i++) {
+      const x = hash2(i, 5, 997) * W;
+      const y = hash2(13, i, 997) * H;
+      const r = 4 + hash2(i, i, 997) * 18;
+      const rv = i % 2 === 0 ? 136 : 186;
+      rCtx.fillStyle = `rgba(${rv},${rv},${rv},0.18)`;
+      rCtx.beginPath(); rCtx.arc(x, y, r, 0, Math.PI * 2); rCtx.fill();
+    }
   }
 
+  const setup = (canvas, isColor) => {
+    const t = new THREE.CanvasTexture(canvas);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(2, 1.5);
+    t.anisotropy = 8;
+    if (isColor) t.colorSpace = THREE.SRGBColorSpace;
+    t.userData.sharedCached = true;
+    return t;
+  };
+
+  const maps = {
+    map: setup(colCanvas, true),
+    roughnessMap: setup(roughCanvas, false),
+    bumpMap: setup(bumpCanvas, false),
+  };
+  _deskMapCache.set(key, maps);
+  return maps;
+}
+
+export function getDeskSurfaceTexture(sceneConfig) {
+  return getDeskPBRMaps(sceneConfig).map;
+}
+
+/**
+ * Generate organic Limewash Mineral Plaster PBR maps (Albedo + Roughness 0.82–0.96 + micro-bump)
+ * so architectural walls feel tactile and softly mottled under grazing light.
+ */
+export function getLimewashWallPBRMaps(sceneConfig) {
+  const key = sceneConfig.id;
+  if (_wallMapCache.has(key)) return _wallMapCache.get(key);
+
+  const N = 512;
+  const colC = document.createElement('canvas'); colC.width = colC.height = N;
+  const ctx = colC.getContext('2d');
+  const rghC = document.createElement('canvas'); rghC.width = rghC.height = N;
+  const rCtx = rghC.getContext('2d');
+  const bmpC = document.createElement('canvas'); bmpC.width = bmpC.height = N;
+  const bCtx = bmpC.getContext('2d');
+
+  ctx.fillStyle = sceneConfig.wallColor || '#E8E3DB';
+  ctx.fillRect(0, 0, N, N);
+  rCtx.fillStyle = 'rgb(228,228,228)'; // ~0.89 base roughness
+  rCtx.fillRect(0, 0, N, N);
+  bCtx.fillStyle = 'rgb(128,128,128)';
+  bCtx.fillRect(0, 0, N, N);
+
+  const baseCol = new THREE.Color(sceneConfig.wallColor || '#E8E3DB');
+  const lightCol = baseCol.clone().offsetHSL(0, -0.02, 0.055);
+  const darkCol = baseCol.clone().offsetHSL(0, 0.01, -0.065);
+  const lightHex = `#${lightCol.getHexString()}`;
+  const darkHex = `#${darkCol.getHexString()}`;
+
+  // Cross-brushed limewash mineral clouds
+  for (let i = 0; i < 360; i++) {
+    const x = hash2(i, 7, 509) * N;
+    const y = hash2(13, i, 509) * N;
+    const rx = 28 + hash2(i, 29, 509) * 86;
+    const ry = 10 + hash2(31, i, 509) * 28;
+    const ang = (hash2(i, i, 509) - 0.5) * 1.4;
+
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(ang);
+    ctx.fillStyle = i % 2 === 0 ? lightHex : darkHex;
+    ctx.globalAlpha = 0.055;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    const rv = i % 2 === 0 ? 210 : 244; // 0.82 .. 0.96
+    rCtx.save();
+    rCtx.translate(x, y);
+    rCtx.rotate(ang);
+    rCtx.fillStyle = `rgba(${rv},${rv},${rv},0.22)`;
+    rCtx.beginPath();
+    rCtx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+    rCtx.fill();
+    rCtx.restore();
+
+    const bv = i % 2 === 0 ? 142 : 114;
+    bCtx.save();
+    bCtx.translate(x, y);
+    bCtx.rotate(ang);
+    bCtx.fillStyle = `rgba(${bv},${bv},${bv},0.18)`;
+    bCtx.beginPath();
+    bCtx.ellipse(0, 0, rx * 0.7, ry * 0.65, 0, 0, Math.PI * 2);
+    bCtx.fill();
+    bCtx.restore();
+  }
+
+  // Fine mineral sand speckles
+  for (let i = 0; i < 1400; i++) {
+    const x = hash2(i, 41, 997) * N;
+    const y = hash2(47, i, 997) * N;
+    bCtx.fillStyle = i % 2 === 0 ? 'rgba(160,160,160,0.22)' : 'rgba(95,95,95,0.22)';
+    bCtx.fillRect(x, y, 2, 2);
+  }
+
+  const wrapTex = (canvas, isColor) => {
+    const t = new THREE.CanvasTexture(canvas);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(2.5, 2.5);
+    if (isColor) t.colorSpace = THREE.SRGBColorSpace;
+    t.userData.sharedCached = true;
+    return t;
+  };
+
+  const set = {
+    map: wrapTex(colC, true),
+    roughnessMap: wrapTex(rghC, false),
+    bumpMap: wrapTex(bmpC, false),
+  };
+  _wallMapCache.set(key, set);
+  return set;
+}
+
+/**
+ * Woven Oatmeal Linen Lamp Shade textures (Albedo + Warm Vertical Glow Gradient Emissive + Textile Bump)
+ */
+export function getLinenShadeMaps() {
+  if (_envMiscCache.has('linenShade')) return _envMiscCache.get('linenShade');
+  const W = 512;
+  const H = 256;
+  const colC = document.createElement('canvas'); colC.width = W; colC.height = H;
+  const ctx = colC.getContext('2d');
+  const emC = document.createElement('canvas'); emC.width = W; emC.height = H;
+  const eCtx = emC.getContext('2d');
+  const bmpC = document.createElement('canvas'); bmpC.width = W; bmpC.height = H;
+  const bCtx = bmpC.getContext('2d');
+
+  ctx.fillStyle = '#EAE2D3';
+  ctx.fillRect(0, 0, W, H);
+  bCtx.fillStyle = 'rgb(128,128,128)';
+  bCtx.fillRect(0, 0, W, H);
+
+  // Fine horizontal & vertical linen weave threads
+  for (let y = 0; y < H; y += 3) {
+    const tone = 224 + (y % 9) * 2;
+    ctx.fillStyle = `rgba(${tone},${tone - 8},${tone - 22},0.35)`;
+    ctx.fillRect(0, y, W, 1.4);
+    bCtx.fillStyle = y % 6 === 0 ? 'rgba(155,155,155,0.45)' : 'rgba(102,102,102,0.4)';
+    bCtx.fillRect(0, y, W, 1.5);
+  }
+  for (let x = 0; x < W; x += 4) {
+    ctx.fillStyle = x % 8 === 0 ? 'rgba(190,178,158,0.22)' : 'rgba(248,242,232,0.18)';
+    ctx.fillRect(x, 0, 1.5, H);
+    bCtx.fillStyle = x % 8 === 0 ? 'rgba(148,148,148,0.35)' : 'rgba(110,110,110,0.3)';
+    bCtx.fillRect(x, 0, 1.5, H);
+  }
+
+  // Vertical warm bulb translucency gradient (hottest near inner bulb band, soft tapered top/bottom rims)
+  const grad = eCtx.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0.0, '#6B3412');
+  grad.addColorStop(0.24, '#E89548');
+  grad.addColorStop(0.55, '#FFD396');
+  grad.addColorStop(0.84, '#E28A3C');
+  grad.addColorStop(1.0, '#723814');
+  eCtx.fillStyle = grad;
+  eCtx.fillRect(0, 0, W, H);
+  // Subtle woven modulation over emission
+  eCtx.fillStyle = 'rgba(80,35,10,0.08)';
+  for (let y = 0; y < H; y += 3) eCtx.fillRect(0, y, W, 1);
+
+  const mk = (c, isColor) => {
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = THREE.RepeatWrapping;
+    t.wrapT = THREE.ClampToEdgeWrapping;
+    if (isColor) t.colorSpace = THREE.SRGBColorSpace;
+    t.userData.sharedCached = true;
+    return t;
+  };
+
+  const set = { map: mk(colC, true), emissiveMap: mk(emC, true), bumpMap: mk(bmpC, false) };
+  _envMiscCache.set('linenShade', set);
+  return set;
+}
+
+/**
+ * Artisanal Speckled Matte Stoneware Ceramic maps (for shelf vase)
+ */
+export function getSpeckledCeramicMaps() {
+  if (_envMiscCache.has('speckledCeramic')) return _envMiscCache.get('speckledCeramic');
+  const N = 256;
+  const colC = document.createElement('canvas'); colC.width = colC.height = N;
+  const ctx = colC.getContext('2d');
+  const rghC = document.createElement('canvas'); rghC.width = rghC.height = N;
+  const rCtx = rghC.getContext('2d');
+
+  ctx.fillStyle = '#DED6C8';
+  ctx.fillRect(0, 0, N, N);
+  rCtx.fillStyle = 'rgb(172,172,172)';
+  rCtx.fillRect(0, 0, N, N);
+
+  // Subtle wheel-throwing horizontal rings
+  for (let y = 0; y < N; y += 5) {
+    ctx.fillStyle = y % 10 === 0 ? 'rgba(255,250,242,0.16)' : 'rgba(130,118,104,0.12)';
+    ctx.fillRect(0, y, N, 2);
+  }
+  // Iron-oxide artisanal stoneware speckles
+  for (let i = 0; i < 420; i++) {
+    const x = hash2(i, 9, 251) * N;
+    const y = hash2(17, i, 251) * N;
+    const r = 0.6 + hash2(i, i, 251) * 1.4;
+    ctx.fillStyle = i % 3 === 0 ? 'rgba(72,56,44,0.58)' : 'rgba(116,96,78,0.42)';
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+    rCtx.fillStyle = 'rgb(218,218,218)';
+    rCtx.beginPath(); rCtx.arc(x, y, r, 0, Math.PI * 2); rCtx.fill();
+  }
+
+  const map = new THREE.CanvasTexture(colC);
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.userData.sharedCached = true;
+  const roughnessMap = new THREE.CanvasTexture(rghC);
+  roughnessMap.wrapS = roughnessMap.wrapT = THREE.RepeatWrapping;
+  roughnessMap.userData.sharedCached = true;
+
+  const set = { map, roughnessMap };
+  _envMiscCache.set('speckledCeramic', set);
+  return set;
+}
+
+/**
+ * Deep Charcoal Glazed Stoneware Drainage Tray PBR maps (roughness 0.48–0.72 + damp inner basin)
+ */
+export function getStonewareTrayMaps() {
+  if (_envMiscCache.has('stonewareTray')) return _envMiscCache.get('stonewareTray');
+  const N = 512;
+  const colC = document.createElement('canvas'); colC.width = colC.height = N;
+  const ctx = colC.getContext('2d');
+  const rghC = document.createElement('canvas'); rghC.width = rghC.height = N;
+  const rCtx = rghC.getContext('2d');
+
+  // Deep slate-charcoal stoneware glaze with subtle warm mineral undertone
+  ctx.fillStyle = '#2B2D2E';
+  ctx.fillRect(0, 0, N, N);
+  rCtx.fillStyle = 'rgb(164,164,164)'; // ~0.64 matte stoneware
+  rCtx.fillRect(0, 0, N, N);
+
+  // Subtle horizontal wheel-thrown glaze bands (V=0 bottom -> V=1 inner basin)
+  for (let y = 0; y < N; y += 4) {
+    const v = y / N;
+    const isInnerWet = v > 0.62;
+    ctx.fillStyle = isInnerWet ? 'rgba(20,24,25,0.28)' : (y % 8 === 0 ? 'rgba(78,82,84,0.16)' : 'rgba(26,28,29,0.14)');
+    ctx.fillRect(0, y, N, 2.5);
+    const rv = isInnerWet ? 122 : (148 + (y % 5) * 9); // 0.48 damp inner basin .. 0.72 outer matte glaze
+    rCtx.fillStyle = `rgb(${rv},${rv},${rv})`;
+    rCtx.fillRect(0, y, N, 3);
+  }
+  // Fine mineral flecks
+  for (let i = 0; i < 600; i++) {
+    const x = hash2(i, 3, 509) * N;
+    const y = hash2(11, i, 509) * N;
+    ctx.fillStyle = i % 2 === 0 ? 'rgba(110,104,96,0.18)' : 'rgba(18,20,21,0.24)';
+    ctx.fillRect(x, y, 2, 2);
+  }
+
+  const map = new THREE.CanvasTexture(colC);
+  map.wrapS = THREE.RepeatWrapping;
+  map.wrapT = THREE.ClampToEdgeWrapping;
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.userData.sharedCached = true;
+  const roughnessMap = new THREE.CanvasTexture(rghC);
+  roughnessMap.wrapS = THREE.RepeatWrapping;
+  roughnessMap.wrapT = THREE.ClampToEdgeWrapping;
+  roughnessMap.userData.sharedCached = true;
+
+  const set = { map, roughnessMap };
+  _envMiscCache.set('stonewareTray', set);
+  return set;
+}
+
+/**
+ * Dual-falloff Contact AO Shadow texture (tight dark rim contact + soft wide bounce occlusion)
+ */
+export function getContactShadowTexture() {
+  if (_envMiscCache.has('contactAO')) return _envMiscCache.get('contactAO');
+  const N = 256;
+  const c = document.createElement('canvas'); c.width = c.height = N;
+  const ctx = c.getContext('2d');
+  const cx = N / 2;
+
+  const g = ctx.createRadialGradient(cx, cx, N * 0.14, cx, cx, N * 0.5);
+  g.addColorStop(0.0, 'rgba(8, 7, 6, 0.92)');
+  g.addColorStop(0.46, 'rgba(10, 9, 8, 0.72)');
+  g.addColorStop(0.68, 'rgba(14, 12, 10, 0.30)');
+  g.addColorStop(0.86, 'rgba(16, 14, 12, 0.08)');
+  g.addColorStop(1.0, 'rgba(16, 14, 12, 0.0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, N, N);
+
   const tex = new THREE.CanvasTexture(c);
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(3, 2);
+  tex.userData.sharedCached = true;
+  _envMiscCache.set('contactAO', tex);
+  return tex;
+}
+
+/**
+ * Soft architectural Corner / Seam AO strip gradient (dark at one edge -> transparent)
+ */
+export function getCornerAOTexture() {
+  if (_envMiscCache.has('cornerAO')) return _envMiscCache.get('cornerAO');
+  const c = document.createElement('canvas'); c.width = 64; c.height = 256;
+  const ctx = c.getContext('2d');
+  const g = ctx.createLinearGradient(0, 256, 0, 0);
+  g.addColorStop(0.0, 'rgba(12, 11, 10, 0.42)');
+  g.addColorStop(0.25, 'rgba(12, 11, 10, 0.18)');
+  g.addColorStop(0.65, 'rgba(12, 11, 10, 0.04)');
+  g.addColorStop(1.0, 'rgba(12, 11, 10, 0.0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 64, 256);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.userData.sharedCached = true;
+  _envMiscCache.set('cornerAO', tex);
+  return tex;
+}
+
+/**
+ * Ultra-soft warm optical bloom halo sprite for the lit linen lamp shade
+ */
+export function getLampHaloTexture() {
+  if (_envMiscCache.has('lampHalo')) return _envMiscCache.get('lampHalo');
+  const N = 256;
+  const c = document.createElement('canvas'); c.width = c.height = N;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(N / 2, N / 2, 8, N / 2, N / 2, N / 2);
+  g.addColorStop(0.0, 'rgba(255, 206, 134, 0.52)');
+  g.addColorStop(0.32, 'rgba(255, 174, 92, 0.22)');
+  g.addColorStop(0.68, 'rgba(240, 140, 62, 0.05)');
+  g.addColorStop(1.0, 'rgba(240, 140, 62, 0.0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, N, N);
+
+  const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.userData.sharedCached = true;
-  _deskMapCache.set(key, tex);
+  _envMiscCache.set('lampHalo', tex);
   return tex;
+}
+
+/**
+ * Dynamic 24-Hour Exterior Window Sky + Softly Blurred Distant Nordic Tree Silhouette Canvas
+ */
+export function createDynamicSkyCanvas() {
+  const W = 256;
+  const H = 384;
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  let lastBucket = '';
+
+  const update = (hours, sceneId) => {
+    const h = ((Number(hours) % 24) + 24) % 24;
+    const bucket = `${sceneId}:${Math.round(h * 4)}`;
+    if (bucket === lastBucket) return;
+    lastBucket = bucket;
+
+    let topCol = '#84B4DC';
+    let midCol = '#DCEAF5';
+    let botCol = '#F6F1E6';
+    let treeCol = 'rgba(42, 54, 46, 0.34)';
+
+    if (sceneId === 'museum') {
+      topCol = '#0D121D'; midCol = '#172030'; botCol = '#232E40';
+      treeCol = 'rgba(8, 12, 18, 0.62)';
+    } else if (h >= 5.0 && h < 8.2) {
+      // Soft rose-gold Nordic morning
+      topCol = '#7A9EC4'; midCol = '#E5BFA8'; botCol = '#FCE2BD';
+      treeCol = 'rgba(54, 48, 46, 0.42)';
+    } else if (h >= 8.2 && h < 15.8) {
+      // Crisp bright Scandinavian daylight sky
+      topCol = '#7FB0DA'; midCol = '#CBE0F2'; botCol = '#F4F1E8';
+      treeCol = 'rgba(58, 72, 58, 0.30)';
+    } else if (h >= 15.8 && h < 18.4) {
+      // Warm amber-peach golden hour
+      topCol = '#4F6C99'; midCol = '#D48A6A'; botCol = '#F5B87A';
+      treeCol = 'rgba(34, 28, 32, 0.52)';
+    } else if (h >= 18.4 && h <= 20.6) {
+      // Deep atmospheric Blue Hour (19:18 hero twilight!)
+      topCol = '#162447'; midCol = '#2A406C'; botCol = '#5C5B7C';
+      treeCol = 'rgba(12, 18, 32, 0.68)';
+    } else {
+      // Quiet Scandinavian midnight indigo
+      topCol = '#0B1324'; midCol = '#16223B'; botCol = '#24324D';
+      treeCol = 'rgba(7, 11, 20, 0.78)';
+    }
+
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0.0, topCol);
+    g.addColorStop(0.58, midCol);
+    g.addColorStop(1.0, botCol);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+
+    // Softly blurred distant Nordic birch / pine canopy silhouettes along lower window pane
+    ctx.save();
+    ctx.filter = 'blur(4px)';
+    ctx.fillStyle = treeCol;
+    ctx.beginPath();
+    ctx.moveTo(0, H);
+    ctx.lineTo(0, H * 0.72);
+    for (let x = 0; x <= W; x += 14) {
+      const canopy = H * 0.66
+        - Math.sin(x * 0.045) * 26
+        - Math.cos(x * 0.11 + 1.2) * 14
+        - Math.sin(x * 0.02 + 2.4) * 18;
+      ctx.lineTo(x, canopy);
+    }
+    ctx.lineTo(W, H);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    texture.needsUpdate = true;
+  };
+
+  update(16.5, 'oak');
+  return { texture, update };
 }
 
 /**

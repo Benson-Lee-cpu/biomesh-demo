@@ -13,6 +13,18 @@
 export const LOCAL_MODEL_DIR = 'c:\\Users\\USER\\Downloads\\3D模型';
 
 /**
+ * Optional 3D Environment Photorealism Overrides (leave '' to use built-in procedural PBR + IBL)
+ * Drop a custom .hdr / .exr HDRI or real wood/plaster textures into `public/textures/env/`
+ * and paste their relative paths here to swap in 10 seconds.
+ */
+export const ENVIRONMENT_OVERRIDES = {
+  hdriUrl: '',         // e.g. 'textures/env/nordic_living_1k.hdr'
+  oakAlbedoUrl: '',    // e.g. 'textures/env/oak_albedo.jpg'
+  limewashUrl: '',     // e.g. 'textures/env/limewash_plaster.jpg'
+  skyBackdropUrl: '',  // e.g. 'textures/env/twilight_trees.jpg'
+};
+
+/**
  * CMF Filament Material Palette (Eco-Tech Exhibition Visual Language)
  */
 export const CMF_MATERIALS = {

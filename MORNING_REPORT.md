@@ -135,3 +135,25 @@ npm test
   git push origin main
   ```
   - **部署前小提醒**：目前已納入 Git 的 4 個實測 `.3mf` 單檔皆控制在 `1.07 MB ～ 21.40 MB` 之間（遠低於 GitHub 單檔 50 MB 警告與 100 MB 硬上限）；未來若新增更多實測掃描檔至 `public/models/`，請維持單檔 `< 25 MB`（或轉為 Draco `.glb`）以確保展場手機掃描 QR Code 時擁有最佳載入體驗。
+
+
+---
+
+## Kinfolk / Architectural Digest 室內環境與光影寫實化升級（最新）
+1. **色彩管理、程式化 IBL 與雙色溫動機光影**：
+   - 全程採用 `ACESFilmicToneMapping` + `SRGBColorSpace` 並依 24 小時時段動態微調 `toneMappingExposure`（`1.05–1.20`）。
+   - 透過 `PMREMGenerator` 烘培程式化室內 IBL 環境貼圖（左側冷色窗光 + 暖色桌燈軟箱 + 淺橡木桌面反彈），依空間與時段動態調整 `environmentIntensity`。
+   - 傍晚藍調時刻（`18:12–20:36`，含 `19:18`）建立明確的 **冷暖雙色溫對比**：左後方窗戶投入約 7000K 微冷青藍暮光，左側實用桌燈以真實 `decay: 2` 2750K 暖鎢絲雙向 `SpotLight` 在後方萊姆漆牆面洗出柔和上下光暈，並溫柔勾勒仙人掌骨與鹿角蕨左側邊緣。
+   - 收緊 `DirectionalLight` Shadow Frustum（`±265 mm`，桌機 `2048×2048` / 手機 `1024×1024`，`bias: -0.00042`、`normalBias: 0.28`）。
+2. **程式化 PBR 微表面材質與北歐建築細節（[nordic_room.glb](file:///C:/Users/USER/.gemini/antigravity/scratch/bumpmesh-rebuild/public/models/environments/nordic_room.glb)）**：
+   - **萊姆灰泥牆面（Limewash Plaster）**：Albedo + Roughness（`0.82–0.96`）+ 微礦物顆粒 BumpMap，搭配牆角與桌牆交界柔和 AO 暗部。
+   - **高解析橡木書桌（1024×1024）**：導角實木桌緣 + 沿木紋方向變化的 RoughnessMap（`0.38–0.68`）與開孔導管 BumpMap，斜角可拉出溫潤木質緞面反光。
+   - **內凹窗框與動態天空**：真實牆體厚度內凹窗台、深色金屬細窗框、24 小時動態漸層天空與遠景模糊樹影剪影，以及半透光亞麻百褶紗簾（`MeshPhysicalMaterial`）。
+   - **構圖與擺件升級**：桌燈左移至前景左側避免與仙人掌骨頂端重疊，改用編織亞麻漸層透光燈罩 + 胡桃木拉絲黃銅底座；層架換上鐵點粗陶花瓶與乾燥尤加利枝條；右側桌面新增拉絲黃銅植物噴霧瓶、軟木杯墊與精裝設計書建立 H342mm 實體尺度感。
+   - **粗陶集水盤與多層接觸陰影（Contact AO）**：底部水盤升級為車削倒角深炭黑粗陶釉面（含微濕盤底），並於水盤、桌燈與桌面小物正下方全面補上雙層接觸 AO 陰影消除飄浮感；植物葉片加入傍晚柔和次表面提亮避免死黑。
+   - **預留替換設定檔**：於 [assetsManifest.js](file:///C:/Users/USER/.gemini/antigravity/scratch/bumpmesh-rebuild/js/data/assetsManifest.js) 新增 `ENVIRONMENT_OVERRIDES` 方便日後一鍵替換真實 `.hdr` 或實拍貼圖。
+3. **4 時段無頭瀏覽器驗證截圖（零 Console Error / 零 404）**：
+   - `19:18` 傍晚藍調雙色溫：[17-kinfolk-1918-bluehour.png](file:///C:/Users/USER/.gemini/antigravity/scratch/bumpmesh-rebuild/docs/preview-screenshots/17-kinfolk-1918-bluehour.png)
+   - `12:30` 北歐白晝自然光：[18-kinfolk-1230-daylight.png](file:///C:/Users/USER/.gemini/antigravity/scratch/bumpmesh-rebuild/docs/preview-screenshots/18-kinfolk-1230-daylight.png)
+   - `17:30` 黃昏斜射暖光：[19-kinfolk-1730-sunset.png](file:///C:/Users/USER/.gemini/antigravity/scratch/bumpmesh-rebuild/docs/preview-screenshots/19-kinfolk-1730-sunset.png)
+   - `22:30` 深夜靜謐閱讀燈：[20-kinfolk-2230-night.png](file:///C:/Users/USER/.gemini/antigravity/scratch/bumpmesh-rebuild/docs/preview-screenshots/20-kinfolk-2230-night.png)

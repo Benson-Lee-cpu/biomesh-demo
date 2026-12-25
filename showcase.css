@@ -272,6 +272,25 @@ body[data-app-mode="studio"] #bm-poster-modal {
   transition: box-shadow 0.25s ease, border-radius 0.25s ease;
 }
 
+/* Subtle Optical Camera Vignette + Anti-Banding Film Grain (zero WebGL post-pass overhead) */
+.bm-stage-viewport::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+  background:
+    radial-gradient(ellipse 78% 72% at 50% 48%, rgba(0, 0, 0, 0) 56%, rgba(10, 12, 13, 0.34) 100%),
+    repeating-radial-gradient(circle at 22% 31%, rgba(255, 255, 255, 0.014) 0 1px, rgba(0, 0, 0, 0.014) 1px 2px);
+  mix-blend-mode: soft-light;
+}
+
+@media (prefers-reduced-motion: reduce), (max-width: 640px) {
+  .bm-stage-viewport::before {
+    background: radial-gradient(ellipse 82% 76% at 50% 48%, rgba(0, 0, 0, 0) 62%, rgba(10, 12, 13, 0.22) 100%);
+  }
+}
+
 /* Floating Picture-in-Picture (PiP) 3D Stage when scrolled down into Narrative Chapters! */
 .bm-pip-bar {
   display: none;
@@ -417,11 +436,14 @@ body[data-app-mode="studio"] #bm-poster-modal {
 }
 
 .bm-stage-header-overlay h1 {
-  font-size: clamp(22px, 2.3vw, 31px);
+  font-size: clamp(22px, 2.25vw, 30px);
   font-weight: 700;
-  line-height: 1.24;
+  line-height: 1.28;
+  max-width: 11.5em;
+  text-wrap: balance;
+  word-break: keep-all;
   color: var(--bm-text);
-  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.55);
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.58);
   margin-bottom: 6px;
 }
 
